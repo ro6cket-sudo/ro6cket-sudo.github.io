@@ -34,6 +34,10 @@ const assignMemberSelect = document.getElementById("assign-member-select");
 const reviewDialog = document.getElementById("review-dialog");
 const reviewForm = document.getElementById("review-form");
 
+const deadlineDialog = document.getElementById("deadline-dialog");
+const deadlineForm = document.getElementById("deadline-form");
+const currentDeadlineInput = document.getElementById("current-deadline");
+
 let currentTicketId = getQueryParam("ticketId") || getQueryParam("ticket") || DEFAULT_TICKET_ID;
 let currentTicket = null;
 
@@ -54,6 +58,27 @@ bindDialog(
         document.getElementById("cancel-review-dialog")
     ]
 );
+
+bindDialog(
+    deadlineDialog,
+    null, [
+        document.getElementById("cancel-deadline-dialog")
+]);
+
+document.getElementById("open-deadline-dialog").addEventListener("click", () => {
+    if (!currentTicket) {
+        return;
+    }
+
+    deadlineForm.reset();
+
+    const deadline = currentTicket.deadline;
+    currentDeadlineInput.value = deadline
+        ? new Date(deadline).toLocaleDateString("ru-RU", { timeZone: "Asia/Tomsk" })
+        : "— (не назначен)";
+
+    deadlineDialog.showModal();
+});
 
 function showBanner(message) {
     statusBanner.textContent = message;

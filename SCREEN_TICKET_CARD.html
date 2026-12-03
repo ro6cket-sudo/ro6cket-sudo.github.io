@@ -99,7 +99,7 @@
                         <div class="detail-box" id="ticket-deadline-box">
                             <p class="detail-line">Не задан</p>
                         </div>
-                        <button class="button dark" type="button" disabled title="Редактирование дедлайна пока не поддерживается API">Изменить</button>
+                        <button class="button dark" id="open-deadline-dialog" type="button" title="Редактирование дедлайна пока не поддерживается API">Изменить</button>
                     </section>
                     <section class="detail-block status-actions">
                         <h2 class="detail-label" id="status-actions-title">ДЕЙСТВИЯ ПО СТАТУСУ:</h2>
@@ -129,6 +129,73 @@
             <div class="modal-actions">
                 <button class="button dark" id="cancel-assign-dialog" type="button">Отмена</button>
                 <button class="button" type="submit">Сохранить</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog class="modal-dialog" id="priority-dialog">
+        <div class="modal-header">
+            <h3 id="priority-title">Изменение приоритета</h3>
+        </div>
+
+        <form class="modal-form" id="priority-form">
+            <label class="modal-field">
+                Основание изменения *
+                <input class="field" name="reason" type="text">
+            </label>
+
+            <div class="modal-row">
+                <label class="modal-field">
+                    Текущий приоритет
+                    <input class="field" id="current-priority" type="text" readonly>
+                </label>
+
+                <label class="modal-field">
+                    Новый приоритет *
+                    <select class="field" name="priority">
+                        <option value="Low">Low</option>
+                        <option value="Medium">Medium</option>
+                        <option value="High">High</option>
+                        <option value="Critical">Critical</option>
+                    </select>
+                </label>
+            </div>
+
+            <div class="modal-actions">
+                <button class="button dark" type="button">Отмена</button>
+                <button class="button" type="button">Сохранить</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog class="modal-dialog" id="deadline-dialog">
+        <div class="modal-header">
+            <h3 id="deadline-title">Назначение дедлайна</h3>
+        </div>
+
+        <form class="modal-form" id="deadline-form">
+            <label class="modal-field">
+                Дата по Томску * (сегодня или позже)
+                <input class="field" name="deadline" type="date" required>
+            </label>
+
+            <div class="modal-row">
+                <label class="modal-field">
+                    Основание
+                    <input class="field" name="reason" type="text" placeholder="Сдача 2-го спринта">
+                </label>
+
+                <label class="modal-field">
+                    Сейчас назначен
+                    <input class="field" id="current-deadline" type="text" readonly>
+                </label>
+            </div>
+
+            <p class="form-error" id="deadline-error" hidden></p>
+
+            <div class="modal-actions">
+                <button class="button dark" id="cancel-deadline-dialog" type="button">Отмена</button>
+                <button class="button" type="submit" disabled>Сохранить</button>
             </div>
         </form>
     </dialog>
