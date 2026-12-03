@@ -30,8 +30,8 @@
         </div>
 
         <nav class="navigation">
-            <a class="nav-link current-page" href="SCREEN_PROJECT_SETTINGS.html">[•] Настройки проекта</a>
-            <a class="nav-link nav-link-inactive" href="SCREEN_TICKET_REGISTRY.html">[ ] Список тикетов</a>
+            <a class="nav-link current-page" id="nav-settings" href="SCREEN_PROJECT_SETTINGS.html">[•] Настройки проекта</a>
+            <a class="nav-link nav-link-inactive" id="nav-registry" href="SCREEN_TICKET_REGISTRY.html">[ ] Список тикетов</a>
             <a class="nav-link" href="SCREEN_PROJECTS_AND_INVITES.html">← К списку проектов</a>
         </nav>
 
@@ -40,12 +40,21 @@
 
     <main class="content">
         <header class="content-header">
-            <h1 class="page-title">Настройки проекта</h1>
+            <h1 class="page-title" id="settings-title">Настройки проекта</h1>
         </header>
+
+        <div class="project-params" id="project-params">
+            <span class="params-label">Параметры:</span>
+            <span class="params-value" id="project-name">Загрузка...</span>
+            <span class="params-value" id="project-version">Версия ПО: —</span>
+            <span class="params-value" id="project-git">Git: —</span>
+            <span class="params-value" id="project-description">Описание: —</span>
+            <button class="button dark" id="edit-project-btn" type="button" hidden>Изменить</button>
+        </div>
     </main>
 </div>
 
 <script src="./api.js"></script>
-<script src="./SCREEN_TICKET_REGISTRY_SCRIPT.js"></script>
+<script src="./SCREEN_PROJECT_SETTINGS_SCRIPT.js"></script>
 </body>
 </html>
