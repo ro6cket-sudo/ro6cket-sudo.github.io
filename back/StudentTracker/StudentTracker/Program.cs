@@ -1,11 +1,16 @@
 using System.Text.Json.Serialization;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
+using StudentTracker.Data;
 using StudentTracker.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
 builder.Services.AddSingleton<InMemoryTrackerStore>();
+
+if (builder.Configuration.GetConnectionString("StudentTracker") is { } connection)
+    builder.Services.AddDbContext<TrackerDb>(options => options.UseNpgsql(connection));
 
 builder.Services.AddControllers()
     .AddJsonOptions(options =>

@@ -37,6 +37,8 @@ public sealed class ProjectMembership
     public List<ProjectRole> Roles { get; set; } = [];
     public DateTime JoinedAt { get; set; }
     public DateTime? LeftAt { get; set; }
+
+    public bool Has(ProjectRole role) => LeftAt is null && Roles.Contains(role);
 }
 
 public sealed class Invitation
@@ -121,12 +123,12 @@ public sealed class Comment
 
 public sealed class AuditEvent
 {
-    public Guid Id { get; set; }
+    public Guid Id { get; set; } = Guid.NewGuid();
     public Guid ProjectId { get; set; }
     public Guid? TicketId { get; set; }
     public Guid? ActorId { get; set; }
     public string ActorName { get; set; } = "";
-    public string ActorKind { get; set; } = "";
+    public string ActorKind { get; set; } = "User";
     public Guid? RelatedAttemptId { get; set; }
     public DateTime OccurredAt { get; set; }
     public string Action { get; set; } = "";
