@@ -55,6 +55,8 @@ public sealed class Project
     public Invitation Invite(Guid sender, Guid recipient, List<ProjectRole> roles, DateTime now) =>
         new() { ProjectId = Id, SenderId = sender, RecipientId = recipient, Roles = roles, SentAt = now,
             ExpiresAt = now.AddHours(168) };
+
+    public int AllocateTicketNumber() => NextTicketNumber++;
 }
 
 public sealed class ProjectMembership
@@ -93,7 +95,7 @@ public sealed class Invitation
 
 public sealed class Ticket
 {
-    public Guid Id { get; set; }
+    public Guid Id { get; set; } = Guid.NewGuid();
     public Guid ProjectId { get; set; }
     public int Number { get; set; }
     public string Title { get; set; } = "";
@@ -102,18 +104,48 @@ public sealed class Ticket
     public string Actual { get; set; } = "";
     public string Expected { get; set; } = "";
     public string FoundVersion { get; set; } = "";
-    public TicketPriority Priority { get; set; }
-    public TicketStatus Status { get; set; }
+    public TicketPriority Priority { get; private set; } = TicketPriority.Medium;
+    public TicketStatus Status { get; private set; }
     public Guid ReporterId { get; set; }
     public UserAccount Reporter { get; set; } = null!;
-    public Guid? AssigneeMembershipId { get; set; }
-    public ProjectMembership? Assignee { get; set; }
-    public DateOnly? DueDate { get; set; }
-    public Guid? DeadlineSetById { get; set; }
-    public Guid? CanonicalOriginalId { get; set; }
+    public Guid? AssigneeMembershipId { get; private set; }
+    public ProjectMembership? Assignee { get; private set; }
+    public DateOnly? DueDate { get; private set; }
+    public Guid? DeadlineSetById { get; private set; }
+    public Guid? CanonicalOriginalId { get; private set; }
     public DateTime CreatedAt { get; set; }
-    public long Version { get; set; }
+    public long Version { get; private set; } = 1;
     public List<Submission> Submissions { get; } = [];
+
+    public void Assign(ProjectMembership assignee)
+    {
+        Assignee = assignee;
+        AssigneeMembershipId = assignee.Id;
+        Status = TicketStatus.New;
+        Version++;
+    }
+
+    public void Start()
+    {
+        Status = TicketStatus.InProgress;
+        Version++;
+    }
+
+    public void ChangePriority(TicketPriority priority)
+    {
+        Priority = priority;
+        Version++;
+    }
+
+    public void SetDeadline(DateOnly date, Guid actor)
+    {
+        DueDate = date;
+        DeadlineSetById = actor;
+        Version++;
+    }
+
+    public Comment AddComment(Guid actor, string text, DateTime now) =>
+        new() { TicketId = Id, AuthorId = actor, Text = text, CreatedAt = now };
 }
 
 public sealed class Submission
@@ -147,7 +179,7 @@ public sealed class ReviewDecision
 
 public sealed class Comment
 {
-    public Guid Id { get; set; }
+    public Guid Id { get; set; } = Guid.NewGuid();
     public Guid TicketId { get; set; }
     public Guid AuthorId { get; set; }
     public UserAccount Author { get; set; } = null!;
@@ -221,7 +253,7 @@ public sealed class EmailDelivery
 
 public sealed class Attachment
 {
-    public Guid Id { get; set; }
+    public Guid Id { get; set; } = Guid.NewGuid();
     public Guid? TicketId { get; set; }
     public Guid? CommentId { get; set; }
     public Guid? SubmissionId { get; set; }
