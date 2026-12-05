@@ -1,4 +1,4 @@
-namespace StudentTracker.Models.DTOs;
+namespace StudentTracker.Models.LegacyDtos;
 
 public record TicketListItemDto(
     Guid Id,

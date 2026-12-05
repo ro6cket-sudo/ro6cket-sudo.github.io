@@ -15,35 +15,65 @@ public sealed class UserAccount
 
 public sealed class Project
 {
-    public Guid Id { get; set; }
-    public string Name { get; set; } = "";
-    public string NameKey { get; set; } = "";
-    public string? Description { get; set; }
-    public string SoftwareVersion { get; set; } = "";
-    public string GitRemoteUrl { get; set; } = "";
-    public Guid LeaderMembershipId { get; set; }
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string Name { get; private set; } = "";
+    public string NameKey { get; private set; } = "";
+    public string? Description { get; private set; }
+    public string SoftwareVersion { get; private set; } = "";
+    public string GitRemoteUrl { get; private set; } = "";
+    public Guid LeaderMembershipId { get; private set; }
     public DateTime CreatedAt { get; set; }
-    public int NextTicketNumber { get; set; }
-    public long Version { get; set; }
+    public int NextTicketNumber { get; private set; } = 1;
+    public long Version { get; private set; } = 0;
     public List<ProjectMembership> Members { get; } = [];
+
+    public void ChangeDetails(string name, string? description, string version, string remote)
+    {
+        Name = name;
+        NameKey = name.ToUpperInvariant();
+        Description = description;
+        SoftwareVersion = version;
+        GitRemoteUrl = remote;
+        Version++;
+    }
+
+    public ProjectMembership AddMember(Guid accountId, List<ProjectRole> roles, DateTime now)
+    {
+        var member = new ProjectMembership { ProjectId = Id, UserId = accountId, JoinedAt = now };
+        member.ChangeRoles(roles);
+        Members.Add(member);
+        Version++;
+        return member;
+    }
+
+    public void TransferLeadership(ProjectMembership member)
+    {
+        LeaderMembershipId = member.Id;
+        Version++;
+    }
+
+    public Invitation Invite(Guid sender, Guid recipient, List<ProjectRole> roles, DateTime now) =>
+        new() { ProjectId = Id, SenderId = sender, RecipientId = recipient, Roles = roles, SentAt = now,
+            ExpiresAt = now.AddHours(168) };
 }
 
 public sealed class ProjectMembership
 {
-    public Guid Id { get; set; }
+    public Guid Id { get; set; } = Guid.NewGuid();
     public Guid ProjectId { get; set; }
     public Guid UserId { get; set; }
     public UserAccount User { get; set; } = null!;
-    public List<ProjectRole> Roles { get; set; } = [];
+    public List<ProjectRole> Roles { get; private set; } = [];
     public DateTime JoinedAt { get; set; }
-    public DateTime? LeftAt { get; set; }
+    public DateTime? LeftAt { get; private set; }
 
     public bool Has(ProjectRole role) => LeftAt is null && Roles.Contains(role);
-}
+    public void ChangeRoles(List<ProjectRole> roles) => Roles = roles;
+    }
 
 public sealed class Invitation
 {
-    public Guid Id { get; set; }
+    public Guid Id { get; set; } = Guid.NewGuid();
     public Guid ProjectId { get; set; }
     public Project Project { get; set; } = null!;
     public Guid SenderId { get; set; }
@@ -53,7 +83,12 @@ public sealed class Invitation
     public List<ProjectRole> Roles { get; set; } = [];
     public DateTime SentAt { get; set; }
     public DateTime ExpiresAt { get; set; }
-    public InvitationStatus Status { get; set; }
+    public InvitationStatus Status { get; private set; }
+    public bool IsActive(DateTime now) => Status == InvitationStatus.Pending && now < ExpiresAt;
+    public void Accept() => Status = InvitationStatus.Accepted;
+    public void Decline() => Status = InvitationStatus.Declined;
+    public void Revoke() => Status = InvitationStatus.Revoked;
+    public void MarkExpired() => Status = InvitationStatus.Expired;
 }
 
 public sealed class Ticket
@@ -139,7 +174,7 @@ public sealed class AuditEvent
 
 public sealed class Notification
 {
-    public Guid Id { get; set; }
+    public Guid Id { get; set; } = Guid.NewGuid();
     public Guid EventId { get; set; }
     public Guid RecipientId { get; set; }
     public Guid ProjectId { get; set; }
@@ -148,22 +183,40 @@ public sealed class Notification
     public string Text { get; set; } = "";
     public string ProjectName { get; set; } = "";
     public DateTime CreatedAt { get; set; }
-    public DateTime? ReadAt { get; set; }
+    public DateTime? ReadAt { get; private set; }
+    public void MarkRead(DateTime now) => ReadAt ??= now;
 }
 
 public sealed class EmailDelivery
 {
-    public Guid Id { get; set; }
+    public Guid Id { get; set; } = Guid.NewGuid();
     public Guid NotificationId { get; set; }
     public string Address { get; set; } = "";
     public string Subject { get; set; } = "";
     public string Body { get; set; } = "";
     public DateTime CreatedAt { get; set; }
-    public DateTime? DeliveredAt { get; set; }
-    public string? LastError { get; set; }
-    public DeliveryState State { get; set; }
-    public int AttemptCount { get; set; }
-    public DateTime? NextAttemptAt { get; set; }
+    public DateTime? DeliveredAt { get; private set; }
+    public string? LastError { get; private set; }
+    public DeliveryState State { get; private set; }
+    public int AttemptCount { get; private set; }
+    public DateTime? NextAttemptAt { get; private set; }
+
+    public void MarkDelivered(DateTime now)
+    {
+        AttemptCount++;
+        DeliveredAt = now;
+        State = DeliveryState.Delivered;
+        LastError = null;
+        NextAttemptAt = null;
+    }
+
+    public void MarkFailed(string error, DateTime now)
+    {
+        AttemptCount++;
+        LastError = error;
+        State = DeliveryState.Failed;
+        NextAttemptAt = now.AddMinutes(Math.Min(60, Math.Pow(2, Math.Min(AttemptCount, 6))));
+    }
 }
 
 public sealed class Attachment

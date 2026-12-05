@@ -1,5 +1,6 @@
 using StudentTracker.Models;
-using StudentTracker.Models.DTOs;
+using StudentTracker.Models.LegacyDtos;
+using UserProfileDto = StudentTracker.Models.DTOs.UserProfileDto;
 
 namespace StudentTracker.Services;
 

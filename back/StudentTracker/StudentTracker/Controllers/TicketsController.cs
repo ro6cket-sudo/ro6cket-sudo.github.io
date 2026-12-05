@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using StudentTracker.Models;
-using StudentTracker.Models.DTOs;
+using StudentTracker.Models.LegacyDtos;
 using StudentTracker.Services;
 
 namespace StudentTracker.Controllers;
