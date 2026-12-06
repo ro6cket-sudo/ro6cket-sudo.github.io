@@ -49,6 +49,24 @@ public record AssignTicketRequest(
     long? Version = null
 );
 
+public record SubmitReviewRequest(
+    ResolutionType Resolution,
+    string? ReleaseVersion,
+    string? MergeRequestUrl,
+    Guid? OriginalTicketId,
+    string? Justification,
+    List<FileInput>? Files = null,
+    long? Version = null
+);
+
+public record VerifyTicketRequest(
+    bool Approved,
+    string? Comment,
+    Guid? SubmissionId = null,
+    List<FileInput>? Files = null,
+    long? Version = null
+);
+
 public record AddCommentRequest(
     string Text,
     List<FileInput>? Files = null

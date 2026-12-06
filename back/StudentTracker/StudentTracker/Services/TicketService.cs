@@ -7,7 +7,7 @@ using StudentTracker.Models.DTOs;
 namespace StudentTracker.Services;
 
 public sealed class TicketService(
-    TrackerDb db, ProjectPolicy policy, AttachmentService attachments,
+    TrackerDb db, ProjectPolicy policy, DuplicateResolver duplicates, AttachmentService attachments,
     NotificationService events, CommandExecutor commands)
 {
     public Task<TicketDetailsDto> Create(UserAccount actor, Guid projectId, CreateIssueRequest request, string? key, CancellationToken ct) =>
@@ -129,6 +129,74 @@ public sealed class TicketService(
             return Task.FromResult("Дедлайн сохранён.");
         }, ct);
 
+    public Task<SubmissionResult> Submit(UserAccount actor, Guid id, SubmitReviewRequest request, string? key, CancellationToken ct) =>
+        commands.Run(actor.Id, $"ticket.submit/{id}", request, key, async now =>
+        {
+            var (ticket, project) = await Load(id, ct);
+            TrackerRules.CheckVersion(request.Version, ticket.Version);
+            var member = policy.RequireDeveloper(actor.Id, project);
+            if (member.Id != ticket.AssigneeMembershipId)
+                throw TrackerRules.Denied("Отправить результат может только текущий исполнитель.");
+            if (ticket.Status != TicketStatus.InProgress)
+                throw TrackerRules.Conflict("Отправить результат можно только для тикета в работе.");
+            if (!Enum.IsDefined(request.Resolution))
+                throw TrackerRules.Invalid("Неизвестный вид результата.");
+
+            var (reason, release, link, candidate) = await ResultData(ticket, request, ct);
+            var old = Snapshot(ticket);
+            var attempt = ticket.Submit(actor.Id, request.Resolution, reason, release, link, candidate, now);
+            db.Submissions.Add(attempt);
+            var files = attachments.Attach(actor.Id, new AttachmentOwner(SubmissionId: attempt.Id), request.Files);
+            var entry = events.Record(actor, project, now, "Отправлен результат на ревью", reason, ticket, attempt, old,
+                new { ticket.Status, attempt.Kind, attempt.AttemptNo, attempt.SelectedDuplicateId, attempt.Release, attempt.ChangeUrl });
+            events.Notify(entry, project, ProjectPolicy.Reviewers(project, actor.Id).Append(ticket.ReporterId),
+                $"Результат по тикету #{ticket.Number} ожидает проверки.");
+            return ProjectQueries.SubmissionDetails(attempt, files, []);
+        }, ct);
+
+    public Task<ReviewResult> Review(UserAccount actor, Guid id, Guid? attemptId, VerifyTicketRequest request, string? key,
+        CancellationToken ct) =>
+        commands.Run(actor.Id, $"ticket.review/{id}/{attemptId}", request, key, async now =>
+        {
+            var (ticket, project) = await Load(id, ct);
+            TrackerRules.CheckVersion(request.Version, ticket.Version);
+            var chosen = attemptId ?? request.SubmissionId;
+            if (chosen is null || (request.SubmissionId is Guid bodyId && bodyId != chosen))
+                throw TrackerRules.Invalid("Укажите конкретную отправку результата.");
+            var attempt = ticket.Submissions.SingleOrDefault(a => a.Id == chosen && a.State == SubmissionState.Pending);
+            if (ticket.Status != TicketStatus.OnReview || attempt is null)
+                throw TrackerRules.Conflict("Указанная отправка больше не ожидает решения.");
+            policy.RequireReviewer(actor.Id, project, attempt);
+            var remark = request.Approved
+                ? TrackerRules.Optional(request.Comment, "Замечание", 4000)
+                : TrackerRules.Text(request.Comment, "Замечание для доработки", 4000);
+            if (request.Approved && request.Files is { Count: > 0 })
+                throw TrackerRules.Invalid("Вложения решения допустимы только при возврате на доработку.");
+
+            var decision = new ReviewDecision
+            {
+                SubmissionId = attempt.Id, ReviewerId = actor.Id, Accepted = request.Approved,
+                Remark = remark, DecidedAt = now
+            };
+            var old = Snapshot(ticket);
+            Ticket? original = null;
+            if (!request.Approved)
+                ticket.ReturnForChanges(attempt, decision);
+            else if (attempt.Kind == ResolutionType.Duplicate)
+                original = await duplicates.AcceptAndNormalize(actor, project, ticket, attempt, decision, now, ct);
+            else
+                ticket.Accept(attempt, decision);
+
+            db.Decisions.Add(decision);
+            var files = attachments.Attach(actor.Id, new AttachmentOwner(ReviewDecisionId: decision.Id), request.Files);
+            var action = request.Approved ? "Результат принят" : "Результат возвращён на доработку";
+            var entry = events.Record(actor, project, now, action, remark, ticket, attempt, old,
+                new { ticket.Status, attempt.Kind, attempt.State, attempt.SelectedDuplicateId,
+                    CanonicalOriginalId = original?.Id, CanonicalNumber = original?.Number, CanonicalTitle = original?.Title });
+            events.Notify(entry, project, [attempt.AuthorId, ticket.ReporterId], $"Тикет #{ticket.Number}. {action}.");
+            return ProjectQueries.ReviewDetails(decision, files);
+        }, ct);
+
     public Task<TicketCommentDto> Comment(UserAccount actor, Guid id, AddCommentRequest request, string? key, CancellationToken ct) =>
         commands.Run(actor.Id, $"ticket.comment/{id}", request, key, async now =>
         {
@@ -164,6 +232,21 @@ public sealed class TicketService(
             ?? throw TrackerRules.Missing("Тикет не найден.");
         commands.ScopeReplay(ticket.ProjectId);
         return (ticket, await policy.Load(ticket.ProjectId, ct));
+    }
+
+    private async Task<(string? Reason, string? Release, string? Link, Guid? Candidate)> ResultData(Ticket ticket,
+        SubmitReviewRequest request, CancellationToken ct)
+    {
+        if (request.Resolution == ResolutionType.Fixed)
+            return (null, TrackerRules.Text(request.ReleaseVersion, "Релиз исправления", 100),
+                TrackerRules.Url(request.MergeRequestUrl, "Ссылка на MR или коммит"), null);
+
+        var reason = TrackerRules.Text(request.Justification, "Обоснование результата", 4000);
+        if (request.Resolution != ResolutionType.Duplicate)
+            return (reason, null, null, null);
+        var candidate = request.OriginalTicketId ?? throw TrackerRules.Invalid("Выберите исходный тикет.");
+        await duplicates.ValidateCandidate(ticket.ProjectId, ticket.Id, candidate, ct);
+        return (reason, null, null, candidate);
     }
 
     private static void RequireOpen(Ticket ticket)

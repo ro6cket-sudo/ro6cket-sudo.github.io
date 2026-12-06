@@ -131,6 +131,42 @@ public sealed class Ticket
         Version++;
     }
 
+    public Submission Submit(Guid author, ResolutionType kind, string? reason, string? release,
+        string? changeUrl, Guid? selectedDuplicate, DateTime now)
+    {
+        var submission = new Submission
+        {
+            TicketId = Id, ProjectId = ProjectId, AuthorId = author,
+            AttemptNo = Submissions.Count + 1, SubmittedAt = now, Kind = kind, Reason = reason,
+            Release = release, ChangeUrl = changeUrl, SelectedDuplicateId = selectedDuplicate
+        };
+        Submissions.Add(submission);
+        Status = TicketStatus.OnReview;
+        Version++;
+        return submission;
+    }
+
+    public void Accept(Submission submission, ReviewDecision decision, Guid? canonicalOriginal = null)
+    {
+        submission.Accept(decision);
+        CanonicalOriginalId = canonicalOriginal;
+        Status = TicketStatus.Closed;
+        Version++;
+    }
+
+    public void ReturnForChanges(Submission submission, ReviewDecision decision)
+    {
+        submission.ReturnForChanges(decision);
+        Status = TicketStatus.InProgress;
+        Version++;
+    }
+
+    public void NormalizeOriginal(Guid originalId)
+    {
+        CanonicalOriginalId = originalId;
+        Version++;
+    }
+
     public void ChangePriority(TicketPriority priority)
     {
         Priority = priority;
@@ -150,7 +186,7 @@ public sealed class Ticket
 
 public sealed class Submission
 {
-    public Guid Id { get; set; }
+    public Guid Id { get; set; } = Guid.NewGuid();
     public Guid TicketId { get; set; }
     public Guid ProjectId { get; set; }
     public Guid AuthorId { get; set; }
@@ -161,15 +197,28 @@ public sealed class Submission
     public string? Release { get; set; }
     public string? ChangeUrl { get; set; }
     public Guid? SelectedDuplicateId { get; set; }
-    public SubmissionState State { get; set; }
-    public DateTime? CancelledAt { get; set; }
-    public string? CancelReason { get; set; }
-    public ReviewDecision? Decision { get; set; }
+    public SubmissionState State { get; private set; }
+    public DateTime? CancelledAt { get; private set; }
+    public string? CancelReason { get; private set; }
+    public ReviewDecision? Decision { get; private set; }
+
+    public void Accept(ReviewDecision decision)
+    {
+        State = SubmissionState.Accepted;
+        Decision = decision;
+    }
+
+    public void ReturnForChanges(ReviewDecision decision)
+    {
+        State = SubmissionState.Returned;
+        Decision = decision;
+    }
+
 }
 
 public sealed class ReviewDecision
 {
-    public Guid Id { get; set; }
+    public Guid Id { get; set; } = Guid.NewGuid();
     public Guid SubmissionId { get; set; }
     public Guid ReviewerId { get; set; }
     public bool Accepted { get; set; }
