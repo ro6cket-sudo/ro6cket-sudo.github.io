@@ -57,6 +57,7 @@ public sealed class Project
             ExpiresAt = now.AddHours(168) };
 
     public int AllocateTicketNumber() => NextTicketNumber++;
+    public void CompositionChanged() => Version++;
 }
 
 public sealed class ProjectMembership
@@ -71,7 +72,8 @@ public sealed class ProjectMembership
 
     public bool Has(ProjectRole role) => LeftAt is null && Roles.Contains(role);
     public void ChangeRoles(List<ProjectRole> roles) => Roles = roles;
-    }
+    public void Deactivate(DateTime at) => LeftAt = at;
+}
 
 public sealed class Invitation
 {
@@ -161,6 +163,16 @@ public sealed class Ticket
         Version++;
     }
 
+    public void ResetAfterRoleLoss(DateTime now)
+    {
+        Submissions.SingleOrDefault(a => a.State == SubmissionState.Pending)
+            ?.Cancel("Исполнитель утратил роль разработчика или участие в проекте", now);
+        AssigneeMembershipId = null;
+        Assignee = null;
+        Status = TicketStatus.New;
+        Version++;
+    }
+
     public void NormalizeOriginal(Guid originalId)
     {
         CanonicalOriginalId = originalId;
@@ -214,6 +226,12 @@ public sealed class Submission
         Decision = decision;
     }
 
+    public void Cancel(string reason, DateTime at)
+    {
+        State = SubmissionState.Cancelled;
+        CancelReason = reason;
+        CancelledAt = at;
+    }
 }
 
 public sealed class ReviewDecision
