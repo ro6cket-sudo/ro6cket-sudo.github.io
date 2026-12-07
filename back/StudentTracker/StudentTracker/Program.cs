@@ -1,8 +1,27 @@
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
+using StudentTracker.Auth;
+using StudentTracker.Data;
+using StudentTracker.Models;
 using StudentTracker.Services;
 
 var builder = WebApplication.CreateBuilder(args);
+
+var connectionString = builder.Configuration.GetConnectionString("StudentTracker")
+    ?? "Host=127.0.0.1;Database=studenttracker;Username=studenttracker";
+
+builder.Services.AddDbContext<TrackerDb>(options => options.UseNpgsql(connectionString));
+builder.Services.AddScoped<IPasswordHasher<UserAccount>, PasswordHasher<UserAccount>>();
+builder.Services.AddScoped<AuthService>();
+
+builder.Services.AddAuthentication(SessionAuthenticationHandler.SchemeName)
+    .AddScheme<AuthenticationSchemeOptions, SessionAuthenticationHandler>(
+        SessionAuthenticationHandler.SchemeName,
+        _ => { });
+builder.Services.AddAuthorization();
 
 builder.Services.AddOpenApi();
 builder.Services.AddSingleton<InMemoryTrackerStore>();
@@ -14,6 +33,19 @@ builder.Services.AddControllers()
     });
 
 var app = builder.Build();
+
+if (app.Configuration.GetValue("Database:AutoMigrate", app.Environment.IsDevelopment()))
+{
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<TrackerDb>();
+    await db.Database.MigrateAsync();
+
+    if (app.Configuration.GetValue("Auth:SeedDemoUsers", false))
+    {
+        var authService = scope.ServiceProvider.GetRequiredService<AuthService>();
+        await authService.SeedDemoUsersAsync();
+    }
+}
 
 var frontendRoot = FindFrontendRoot(app.Environment.ContentRootPath);
 if (frontendRoot is not null)
@@ -43,6 +75,9 @@ if (frontendRoot is not null)
         FileProvider = fileProvider
     });
 }
+
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapControllers();
 

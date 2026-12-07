@@ -1,10 +1,13 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using StudentTracker.Auth;
 using StudentTracker.Models.DTOs;
 using StudentTracker.Services;
 
 namespace StudentTracker.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api")]
 public class MembersController(InMemoryTrackerStore store) : ControllerBase
 {
@@ -18,7 +21,7 @@ public class MembersController(InMemoryTrackerStore store) : ControllerBase
     [HttpPost("projects/{projectId:guid}/invites")]
     public ActionResult<ProjectInviteDto> InviteMember(Guid projectId, [FromBody] InviteMemberRequest request)
     {
-        var invite = store.InviteMember(projectId, request);
+        var invite = store.InviteMember(projectId, request, User.ToUserProfile());
         return invite is null ? NotFound() : StatusCode(StatusCodes.Status201Created, invite);
     }
 
@@ -31,13 +34,13 @@ public class MembersController(InMemoryTrackerStore store) : ControllerBase
     [HttpGet("invites/my")]
     public ActionResult<List<ProjectInviteDto>> GetMyInvites()
     {
-        return Ok(store.GetMyInvites());
+        return Ok(store.GetMyInvites(User.ToUserProfile()));
     }
 
     [HttpPost("invites/{id:guid}/accept")]
     public IActionResult AcceptInvite(Guid id)
     {
-        return store.AcceptInvite(id)
+        return store.AcceptInvite(id, User.ToUserProfile())
             ? Ok(new { Message = "Приглашение принято. Вы добавлены в проект." })
             : NotFound();
     }

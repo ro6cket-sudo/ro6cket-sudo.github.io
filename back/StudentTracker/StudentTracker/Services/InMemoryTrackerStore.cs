@@ -10,13 +10,6 @@ public sealed class InMemoryTrackerStore
 {
     private readonly object _sync = new();
 
-    private readonly UserProfileDto _currentUser = new(
-        Id: Guid.Parse("11111111-1111-1111-1111-111111111111"),
-        Username: "dmitry_lead",
-        FullName: "Дмитрий Л.",
-        Email: "dmitry.lead@edu.ru"
-    );
-
     private readonly Dictionary<Guid, ProjectRecord> _projects = new();
     private readonly Dictionary<Guid, InviteRecord> _invites = new();
     private readonly Dictionary<Guid, TicketRecord> _tickets = new();
@@ -26,17 +19,15 @@ public sealed class InMemoryTrackerStore
         Seed();
     }
 
-    public UserProfileDto GetCurrentUser() => _currentUser;
-
-    public List<ProjectListItemDto> GetMyProjects()
+    public List<ProjectListItemDto> GetMyProjects(UserProfileDto currentUser)
     {
         lock (_sync)
         {
             return _projects.Values
-                .Where(p => p.Members.Any(m => m.UserId == _currentUser.Id))
+                .Where(p => p.Members.Any(m => m.UserId == currentUser.Id))
                 .Select(p =>
                 {
-                    var currentMember = p.Members.First(m => m.UserId == _currentUser.Id);
+                    var currentMember = p.Members.First(m => m.UserId == currentUser.Id);
                     var openCount = _tickets.Values.Count(t => t.ProjectId == p.Id && t.Status != TicketStatus.Closed);
                     return new ProjectListItemDto(
                         Id: p.Id,
@@ -60,7 +51,7 @@ public sealed class InMemoryTrackerStore
         }
     }
 
-    public ProjectDetailsDto CreateProject(CreateProjectRequest request)
+    public ProjectDetailsDto CreateProject(CreateProjectRequest request, UserProfileDto currentUser)
     {
         lock (_sync)
         {
@@ -75,17 +66,17 @@ public sealed class InMemoryTrackerStore
                 Description = request.Description,
                 SoftwareVersion = request.SoftwareVersion,
                 GitRemoteUrl = request.GitRemoteUrl,
-                LeaderId = _currentUser.Id,
-                LeaderName = _currentUser.FullName,
+                LeaderId = currentUser.Id,
+                LeaderName = currentUser.FullName,
                 CreatedAt = DateTime.UtcNow,
                 Members = new List<MemberRecord>
                 {
                     new()
                     {
-                        UserId = _currentUser.Id,
-                        Username = _currentUser.Username,
-                        FullName = _currentUser.FullName,
-                        Email = _currentUser.Email,
+                        UserId = currentUser.Id,
+                        Username = currentUser.Username,
+                        FullName = currentUser.FullName,
+                        Email = currentUser.Email,
                         Roles = roles,
                         JoinedAt = DateTime.UtcNow
                     }
@@ -160,7 +151,7 @@ public sealed class InMemoryTrackerStore
         }
     }
 
-    public ProjectInviteDto? InviteMember(Guid projectId, InviteMemberRequest request)
+    public ProjectInviteDto? InviteMember(Guid projectId, InviteMemberRequest request, UserProfileDto currentUser)
     {
         lock (_sync)
         {
@@ -174,7 +165,7 @@ public sealed class InMemoryTrackerStore
                 Id = Guid.NewGuid(),
                 ProjectId = projectId,
                 ProjectName = project.Name,
-                InviterName = _currentUser.FullName,
+                InviterName = currentUser.FullName,
                 Email = request.Email,
                 OfferedRoles = request.Roles.Distinct().ToList(),
                 ExpiresAt = DateTime.UtcNow.AddDays(7),
@@ -199,18 +190,18 @@ public sealed class InMemoryTrackerStore
         }
     }
 
-    public List<ProjectInviteDto> GetMyInvites()
+    public List<ProjectInviteDto> GetMyInvites(UserProfileDto currentUser)
     {
         lock (_sync)
         {
             return _invites.Values
-                .Where(i => i.Email.Equals(_currentUser.Email, StringComparison.OrdinalIgnoreCase) && i.Status == "Pending")
+                .Where(i => i.Email.Equals(currentUser.Email, StringComparison.OrdinalIgnoreCase) && i.Status == "Pending")
                 .Select(ToInviteDto)
                 .ToList();
         }
     }
 
-    public bool AcceptInvite(Guid id)
+    public bool AcceptInvite(Guid id, UserProfileDto currentUser)
     {
         lock (_sync)
         {
@@ -223,15 +214,15 @@ public sealed class InMemoryTrackerStore
 
             if (_projects.TryGetValue(invite.ProjectId, out var project))
             {
-                var existing = project.Members.FirstOrDefault(m => m.UserId == _currentUser.Id);
+                var existing = project.Members.FirstOrDefault(m => m.UserId == currentUser.Id);
                 if (existing is null)
                 {
                     project.Members.Add(new MemberRecord
                     {
-                        UserId = _currentUser.Id,
-                        Username = _currentUser.Username,
-                        FullName = _currentUser.FullName,
-                        Email = _currentUser.Email,
+                        UserId = currentUser.Id,
+                        Username = currentUser.Username,
+                        FullName = currentUser.FullName,
+                        Email = currentUser.Email,
                         Roles = invite.OfferedRoles.ToList(),
                         JoinedAt = DateTime.UtcNow
                     });
@@ -304,7 +295,7 @@ public sealed class InMemoryTrackerStore
         }
     }
 
-    public TicketDetailsDto? CreateTicket(Guid projectId, CreateTicketRequest request)
+    public TicketDetailsDto? CreateTicket(Guid projectId, CreateTicketRequest request, UserProfileDto currentUser)
     {
         lock (_sync)
         {
@@ -329,14 +320,14 @@ public sealed class InMemoryTrackerStore
                 Status = TicketStatus.New,
                 Priority = request.Priority,
                 DiscoveryVersion = request.DiscoveryVersion,
-                AuthorId = _currentUser.Id,
-                AuthorName = _currentUser.FullName,
+                AuthorId = currentUser.Id,
+                AuthorName = currentUser.FullName,
                 Deadline = request.Deadline,
                 Attachments = request.Attachments?.ToList() ?? new List<string>(),
                 Comments = new List<TicketCommentDto>(),
                 History = new List<TicketHistoryItemDto>
                 {
-                    new(Guid.NewGuid(), "Тикет создан в статусе Новый", _currentUser.FullName, DateTime.UtcNow)
+                    new(Guid.NewGuid(), "Тикет создан в статусе Новый", currentUser.FullName, DateTime.UtcNow)
                 },
                 CreatedAt = DateTime.UtcNow
             };
@@ -354,7 +345,7 @@ public sealed class InMemoryTrackerStore
         }
     }
 
-    public (bool Found, string Message) AssignTicket(Guid id, AssignTicketRequest request)
+    public (bool Found, string Message) AssignTicket(Guid id, AssignTicketRequest request, UserProfileDto currentUser)
     {
         lock (_sync)
         {
@@ -367,7 +358,7 @@ public sealed class InMemoryTrackerStore
             {
                 var project = _projects[ticket.ProjectId];
                 var member = project.Members.FirstOrDefault(m => m.UserId == request.AssigneeId.Value);
-                var assigneeName = member?.FullName ?? _currentUser.FullName;
+                var assigneeName = member?.FullName ?? currentUser.FullName;
 
                 ticket.AssigneeId = request.AssigneeId.Value;
                 ticket.AssigneeName = assigneeName;
@@ -380,7 +371,7 @@ public sealed class InMemoryTrackerStore
                 ticket.History.Add(new TicketHistoryItemDto(
                     Guid.NewGuid(),
                     $"Назначен исполнитель {assigneeName}{reasonText}, статус: В работе",
-                    _currentUser.FullName,
+                    currentUser.FullName,
                     DateTime.UtcNow
                 ));
 
@@ -393,7 +384,7 @@ public sealed class InMemoryTrackerStore
             ticket.History.Add(new TicketHistoryItemDto(
                 Guid.NewGuid(),
                 "Исполнитель снят, тикет переведен в статус Новый",
-                _currentUser.FullName,
+                currentUser.FullName,
                 DateTime.UtcNow
             ));
 
@@ -401,7 +392,7 @@ public sealed class InMemoryTrackerStore
         }
     }
 
-    public (bool Found, string Message) SubmitReview(Guid id, SubmitReviewRequest request)
+    public (bool Found, string Message) SubmitReview(Guid id, SubmitReviewRequest request, UserProfileDto currentUser)
     {
         lock (_sync)
         {
@@ -414,7 +405,7 @@ public sealed class InMemoryTrackerStore
             ticket.History.Add(new TicketHistoryItemDto(
                 Guid.NewGuid(),
                 $"Отправлен на ревью ({request.Resolution})",
-                _currentUser.FullName,
+                currentUser.FullName,
                 DateTime.UtcNow
             ));
 
@@ -422,7 +413,7 @@ public sealed class InMemoryTrackerStore
         }
     }
 
-    public (bool Found, string Message) VerifyTicket(Guid id, VerifyTicketRequest request)
+    public (bool Found, string Message) VerifyTicket(Guid id, VerifyTicketRequest request, UserProfileDto currentUser)
     {
         lock (_sync)
         {
@@ -437,7 +428,7 @@ public sealed class InMemoryTrackerStore
                 ticket.History.Add(new TicketHistoryItemDto(
                     Guid.NewGuid(),
                     "Тикет проверен и закрыт",
-                    _currentUser.FullName,
+                    currentUser.FullName,
                     DateTime.UtcNow
                 ));
                 return (true, "Тикет успешно проверен и закрыт. Статус: Закрыт (D15 — неизменяем).");
@@ -448,8 +439,8 @@ public sealed class InMemoryTrackerStore
             {
                 ticket.Comments.Add(new TicketCommentDto(
                     Id: Guid.NewGuid(),
-                    AuthorId: _currentUser.Id,
-                    AuthorName: _currentUser.FullName,
+                    AuthorId: currentUser.Id,
+                    AuthorName: currentUser.FullName,
                     Text: $"[Возврат с ревью] {request.Comment}",
                     Attachments: new List<string>(),
                     CreatedAt: DateTime.UtcNow
@@ -459,7 +450,7 @@ public sealed class InMemoryTrackerStore
             ticket.History.Add(new TicketHistoryItemDto(
                 Guid.NewGuid(),
                 "Тикет возвращен на доработку. Статус: В работе",
-                _currentUser.FullName,
+                currentUser.FullName,
                 DateTime.UtcNow
             ));
 
@@ -467,7 +458,7 @@ public sealed class InMemoryTrackerStore
         }
     }
 
-    public TicketCommentDto? AddComment(Guid id, AddCommentRequest request)
+    public TicketCommentDto? AddComment(Guid id, AddCommentRequest request, UserProfileDto currentUser)
     {
         lock (_sync)
         {
@@ -478,8 +469,8 @@ public sealed class InMemoryTrackerStore
 
             var comment = new TicketCommentDto(
                 Id: Guid.NewGuid(),
-                AuthorId: _currentUser.Id,
-                AuthorName: _currentUser.FullName,
+                AuthorId: currentUser.Id,
+                AuthorName: currentUser.FullName,
                 Text: request.Text,
                 Attachments: request.Attachments?.ToList() ?? new List<string>(),
                 CreatedAt: DateTime.UtcNow
@@ -541,10 +532,10 @@ public sealed class InMemoryTrackerStore
     {
         var dmitry = new MemberRecord
         {
-            UserId = _currentUser.Id,
-            Username = _currentUser.Username,
-            FullName = _currentUser.FullName,
-            Email = _currentUser.Email,
+            UserId = Guid.Parse("11111111-1111-1111-1111-111111111111"),
+            Username = "dmitry_lead",
+            FullName = "Дмитрий Л.",
+            Email = "dmitry.lead@edu.ru",
             Roles = new List<ProjectRole> { ProjectRole.Leader, ProjectRole.Developer },
             JoinedAt = DateTime.UtcNow.AddDays(-30)
         };
@@ -648,7 +639,7 @@ public sealed class InMemoryTrackerStore
             ProjectId = examProjectId,
             ProjectName = "ExamSystem",
             InviterName = "Иван Руководитель",
-            Email = _currentUser.Email,
+            Email = dmitry.Email,
             OfferedRoles = new List<ProjectRole> { ProjectRole.Developer, ProjectRole.Tester },
             ExpiresAt = DateTime.UtcNow.AddDays(5),
             Status = "Pending"

@@ -1,4 +1,6 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using StudentTracker.Auth;
 using StudentTracker.Models;
 using StudentTracker.Models.DTOs;
 using StudentTracker.Services;
@@ -6,6 +8,7 @@ using StudentTracker.Services;
 namespace StudentTracker.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api")]
 public class TicketsController(InMemoryTrackerStore store) : ControllerBase
 {
@@ -23,7 +26,7 @@ public class TicketsController(InMemoryTrackerStore store) : ControllerBase
     [HttpPost("projects/{projectId:guid}/tickets")]
     public ActionResult<TicketDetailsDto> CreateTicket(Guid projectId, [FromBody] CreateTicketRequest request)
     {
-        var created = store.CreateTicket(projectId, request);
+        var created = store.CreateTicket(projectId, request, User.ToUserProfile());
         return created is null
             ? NotFound()
             : CreatedAtAction(nameof(GetTicketById), new { id = created.Id }, created);
@@ -39,14 +42,14 @@ public class TicketsController(InMemoryTrackerStore store) : ControllerBase
     [HttpPatch("tickets/{id:guid}/assign")]
     public IActionResult AssignTicket(Guid id, [FromBody] AssignTicketRequest request)
     {
-        var (found, message) = store.AssignTicket(id, request);
+        var (found, message) = store.AssignTicket(id, request, User.ToUserProfile());
         return found ? Ok(new { Message = message }) : NotFound();
     }
 
     [HttpPost("tickets/{id:guid}/review")]
     public IActionResult SubmitReview(Guid id, [FromBody] SubmitReviewRequest request)
     {
-        var (found, message) = store.SubmitReview(id, request);
+        var (found, message) = store.SubmitReview(id, request, User.ToUserProfile());
         return found
             ? Ok(new { Message = message, Resolution = request.Resolution.ToString() })
             : NotFound();
@@ -55,7 +58,7 @@ public class TicketsController(InMemoryTrackerStore store) : ControllerBase
     [HttpPost("tickets/{id:guid}/verify")]
     public IActionResult VerifyTicket(Guid id, [FromBody] VerifyTicketRequest request)
     {
-        var (found, message) = store.VerifyTicket(id, request);
+        var (found, message) = store.VerifyTicket(id, request, User.ToUserProfile());
         if (!found)
         {
             return NotFound();
@@ -69,7 +72,7 @@ public class TicketsController(InMemoryTrackerStore store) : ControllerBase
     [HttpPost("tickets/{id:guid}/comments")]
     public ActionResult<TicketCommentDto> AddComment(Guid id, [FromBody] AddCommentRequest request)
     {
-        var comment = store.AddComment(id, request);
+        var comment = store.AddComment(id, request, User.ToUserProfile());
         return comment is null ? NotFound() : StatusCode(StatusCodes.Status201Created, comment);
     }
 }
