@@ -13,6 +13,18 @@ public sealed class UserAccount
     public string? PasswordHash { get; set; }
 }
 
+public sealed class UserSession
+{
+    public Guid Id { get; set; }
+    public Guid UserId { get; set; }
+    public UserAccount User { get; set; } = null!;
+    public string TokenHash { get; set; } = "";
+    public DateTime CreatedAt { get; set; }
+    public DateTime ExpiresAt { get; set; }
+    public DateTime? LastRefreshedAt { get; set; }
+    public DateTime? RevokedAt { get; set; }
+}
+
 public sealed class Project
 {
     public Guid Id { get; set; }
