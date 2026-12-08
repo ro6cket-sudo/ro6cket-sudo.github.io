@@ -168,6 +168,25 @@
     </main>
 </div>
 
+<dialog class="modal-dialog remove-member-dialog"
+        id="remove-member-dialog">
+
+    <h3 id="remove-member-title">Исключение участника</h3>
+
+    <p id="remove-member-question">
+        Исключить @alex_dev из проекта? Его открытые тикеты:
+    </p>
+
+    <p id="remove-member-tickets">
+        #BUG-104, #BUG-103 — станут «Не назначен»
+    </p>
+
+    <form method="dialog" class="modal-actions">
+        <button class="button dark" value="cancel" autofocus>Отмена</button>
+        <button class="button" value="confirm">Исключить</button>
+    </form>
+</dialog>
+
 <script src="./api.js"></script>
 <script src="./SCREEN_PROJECT_SETTINGS_SCRIPT.js"></script>
 </body>
