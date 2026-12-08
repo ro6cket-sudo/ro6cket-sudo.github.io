@@ -1,9 +1,14 @@
-const tabLogin = document.getElementById("tab-login");
-const tabRegister = document.getElementById("tab-register");
 const loginForm = document.getElementById("login-form");
 const registerForm = document.getElementById("register-form");
 const loginError = document.getElementById("login-error");
 const registerError = document.getElementById("register-error");
+const authTitle = document.getElementById("auth-title");
+const authSubtitle = document.getElementById("auth-subtitle");
+const windowTitle = document.getElementById("window-title");
+const switchHint = document.getElementById("auth-switch-hint");
+const switchButton = document.getElementById("switch-auth-mode");
+
+let currentMode = "login";
 
 function getSafeReturnUrl() {
     const raw = getQueryParam("returnUrl");
@@ -13,22 +18,62 @@ function getSafeReturnUrl() {
     return raw;
 }
 
-function switchTab(mode) {
-    const isLogin = mode === "login";
+function resetPasswordToggles(form) {
+    for (const btn of form.querySelectorAll("[data-toggle-password]")) {
+        const input = btn.closest(".password-row")?.querySelector("input");
+        if (input) {
+            input.type = "password";
+        }
+        btn.textContent = "Показать";
+        btn.setAttribute("aria-pressed", "false");
+    }
+}
+
+function setAuthMode(mode) {
+    currentMode = mode === "register" ? "register" : "login";
+    const isLogin = currentMode === "login";
+
     loginForm.hidden = !isLogin;
     registerForm.hidden = isLogin;
 
-    tabLogin.classList.toggle("dark", !isLogin);
-    tabRegister.classList.toggle("dark", isLogin);
-    tabLogin.setAttribute("aria-selected", String(isLogin));
-    tabRegister.setAttribute("aria-selected", String(!isLogin));
-
     loginError.hidden = true;
     registerError.hidden = true;
+    resetPasswordToggles(loginForm);
+    resetPasswordToggles(registerForm);
+
+    if (isLogin) {
+        authTitle.textContent = "Вход в систему";
+        authSubtitle.textContent = "Войдите, чтобы работать с проектами и тикетами";
+        windowTitle.textContent = "Вход — StudentTracker";
+        document.title = "Вход — StudentTracker";
+        switchHint.textContent = "Нет аккаунта?";
+        switchButton.textContent = "Зарегистрироваться →";
+    } else {
+        authTitle.textContent = "Регистрация аккаунта";
+        authSubtitle.textContent = "Создайте профиль для участия в проектах";
+        windowTitle.textContent = "Регистрация — StudentTracker";
+        document.title = "Регистрация — StudentTracker";
+        switchHint.textContent = "Уже есть аккаунт?";
+        switchButton.textContent = "Войти →";
+    }
 }
 
-tabLogin.addEventListener("click", () => switchTab("login"));
-tabRegister.addEventListener("click", () => switchTab("register"));
+switchButton.addEventListener("click", () => {
+    setAuthMode(currentMode === "login" ? "register" : "login");
+});
+
+for (const button of document.querySelectorAll("[data-toggle-password]")) {
+    button.addEventListener("click", () => {
+        const input = button.closest(".password-row")?.querySelector("input");
+        if (!input) {
+            return;
+        }
+        const reveal = input.type === "password";
+        input.type = reveal ? "text" : "password";
+        button.textContent = reveal ? "Скрыть" : "Показать";
+        button.setAttribute("aria-pressed", String(reveal));
+    });
+}
 
 loginForm.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -89,4 +134,6 @@ registerForm.addEventListener("submit", async (event) => {
 const existing = getAuthSession();
 if (existing?.token && Date.parse(existing.expiresAt) > Date.now()) {
     window.location.replace(getSafeReturnUrl());
+} else {
+    setAuthMode(getQueryParam("mode") === "register" ? "register" : "login");
 }
