@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Вход — StudentTracker</title>
+    <link rel="stylesheet" href="SCREEN_PROJECTS_AND_INVITES_STYLE.css">
+    <link rel="stylesheet" href="common.css">
+</head>
+<body>
+    <header class="top-bar">
+        <span class="window-dots">
+            <svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="8" height="8" viewBox="0 0 8 8" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path id="Circle" d="M8 4C8 1.79086 6.20914 0 4 0C1.79086 0 0 1.79086 0 4C0 6.20914 1.79086 8 4 8C6.20914 8 8 6.20914 8 4Z" fill="#4A4A4A"/>
+            </svg>
+            <svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="8" height="8" viewBox="0 0 8 8" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path id="Circle" d="M8 4C8 1.79086 6.20914 0 4 0C1.79086 0 0 1.79086 0 4C0 6.20914 1.79086 8 4 8C6.20914 8 8 6.20914 8 4Z" fill="#4A4A4A"/>
+            </svg>
+            <svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="8" height="8" viewBox="0 0 8 8" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path id="Circle" d="M8 4C8 1.79086 6.20914 0 4 0C1.79086 0 0 1.79086 0 4C0 6.20914 1.79086 8 4 8C6.20914 8 8 6.20914 8 4Z" fill="#4A4A4A"/>
+            </svg>
+        </span>
+        <span class="window-title" id="window-title">Вход — StudentTracker</span>
+    </header>
+
+    <main class="auth-page">
+        <section class="auth-card">
+            <header class="auth-card-header">
+                <div class="logo">
+                    <strong class="logo-title">StudentTracker</strong>
+                    <small class="logo-subtitle">Баг-трекер</small>
+                </div>
+                <div class="auth-title-group">
+                    <h1 id="auth-title">Вход в систему</h1>
+                    <p class="auth-subtitle" id="auth-subtitle">Войдите, чтобы работать с проектами и тикетами</p>
+                </div>
+            </header>
+
+            <form class="modal-form" id="login-form">
+                <label class="modal-field">
+                    <span class="auth-field-label">Логин или Email *</span>
+                    <input class="field" name="login" type="text" required autocomplete="username" placeholder="dmitry_lead или email">
+                </label>
+                <label class="modal-field">
+                    <span class="auth-field-label">Пароль *</span>
+                    <div class="password-row">
+                        <input class="field" name="password" type="password" required autocomplete="current-password" placeholder="••••••••">
+                        <button class="button dark password-toggle" type="button" data-toggle-password aria-pressed="false">Показать</button>
+                    </div>
+                </label>
+                <p class="form-error" id="login-error" hidden></p>
+                <button class="button auth-submit" type="submit">Войти →</button>
+            </form>
+
+            <form class="modal-form" id="register-form" hidden>
+                <label class="modal-field">
+                    <span class="auth-field-label">Имя пользователя *</span>
+                    <input class="field" name="username" type="text" required minlength="3" maxlength="50" autocomplete="username" placeholder="ivan_dev">
+                </label>
+                <label class="modal-field">
+                    <span class="auth-field-label">Полное имя *</span>
+                    <input class="field" name="fullName" type="text" required autocomplete="name" placeholder="Иван Иванов">
+                </label>
+                <label class="modal-field">
+                    <span class="auth-field-label">Email *</span>
+                    <input class="field" name="email" type="email" required autocomplete="email" placeholder="ivan@edu.ru">
+                </label>
+                <label class="modal-field">
+                    <span class="auth-field-label">Пароль (мин. 6 символов) *</span>
+                    <div class="password-row">
+                        <input class="field" name="password" type="password" required minlength="6" autocomplete="new-password" placeholder="••••••••">
+                        <button class="button dark password-toggle" type="button" data-toggle-password aria-pressed="false">Показать</button>
+                    </div>
+                </label>
+                <p class="form-error" id="register-error" hidden></p>
+                <button class="button auth-submit" type="submit">Создать аккаунт →</button>
+            </form>
+
+            <footer class="auth-footer">
+                <span id="auth-switch-hint">Нет аккаунта?</span>
+                <button class="auth-switch-link" id="switch-auth-mode" type="button">Зарегистрироваться →</button>
+            </footer>
+        </section>
+    </main>
+
+    <script src="./api.js"></script>
+    <script src="./SCREEN_AUTH_SCRIPT.js"></script>
+</body>
+</html>

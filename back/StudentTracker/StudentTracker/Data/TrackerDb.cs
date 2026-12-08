@@ -6,6 +6,7 @@ namespace StudentTracker.Data;
 public sealed class TrackerDb(DbContextOptions<TrackerDb> options) : DbContext(options)
 {
     public DbSet<UserAccount> Accounts => Set<UserAccount>();
+    public DbSet<UserSession> Sessions => Set<UserSession>();
     public DbSet<Project> Projects => Set<Project>();
     public DbSet<ProjectMembership> Memberships => Set<ProjectMembership>();
     public DbSet<Invitation> Invitations => Set<Invitation>();
@@ -25,6 +26,11 @@ public sealed class TrackerDb(DbContextOptions<TrackerDb> options) : DbContext(o
         var users = model.Entity<UserAccount>();
         users.HasIndex(x => x.Username).IsUnique();
         users.HasIndex(x => x.Email).IsUnique();
+
+        var sessions = model.Entity<UserSession>();
+        sessions.HasIndex(x => x.TokenHash).IsUnique();
+        sessions.HasIndex(x => x.UserId);
+        sessions.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
 
         var projects = model.Entity<Project>();
         projects.HasIndex(x => x.NameKey).IsUnique();

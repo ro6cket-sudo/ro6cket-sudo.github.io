@@ -45,6 +45,10 @@ a:focus-visible, button:focus-visible {
     outline-offset: 2px;
 }
 
+[hidden] {
+    display: none !important;
+}
+
 .top-bar {
     display: flex;
     align-items: center;
@@ -102,8 +106,13 @@ a:focus-visible, button:focus-visible {
     font-weight: bold;
 }
 
-.profile {
+.profile-box {
     margin-top: auto;
+    display: grid;
+    gap: 8px;
+}
+
+.profile {
     min-height: 42px;
     padding: 10px;
     border: 1px solid #333333;
@@ -111,6 +120,101 @@ a:focus-visible, button:focus-visible {
     background: #1a1a1a;
     color: #e0e0e0;
     font-weight: bold;
+}
+
+.logout-button {
+    width: 100%;
+}
+
+.auth-page {
+    display: grid;
+    place-items: center;
+    min-height: calc(100vh - 36px);
+    padding: 24px 16px;
+}
+
+.auth-card {
+    width: min(400px, 100%);
+    padding: 24px;
+    border: 1px solid #383838;
+    border-radius: 4px;
+    background: #1c1c1c;
+    display: grid;
+    gap: 18px;
+}
+
+.auth-card-header {
+    display: grid;
+    gap: 10px;
+}
+
+.auth-card-header .logo {
+    margin-left: 0;
+}
+
+.auth-title-group {
+    display: grid;
+    gap: 4px;
+    padding-top: 10px;
+    border-top: 1px solid #2c2c2c;
+}
+
+.auth-subtitle {
+    color: #888888;
+    font-size: 11px;
+    line-height: 15px;
+}
+
+.auth-field-label {
+    color: #888888;
+    font-size: 10px;
+    line-height: 13px;
+    text-transform: uppercase;
+}
+
+.password-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px;
+}
+
+.password-row .field {
+    width: 100%;
+    min-width: 0;
+}
+
+.password-toggle {
+    min-width: 78px;
+    font-size: 10px;
+}
+
+.auth-submit {
+    margin-top: 4px;
+    width: 100%;
+}
+
+.auth-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding-top: 14px;
+    border-top: 1px solid #2c2c2c;
+    color: #888888;
+}
+
+.auth-switch-link {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #ffffff;
+    font: inherit;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.auth-switch-link:hover {
+    text-decoration: underline;
 }
 
 .content {

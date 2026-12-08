@@ -1,8 +1,10 @@
+using System.Net.Http.Headers;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
+using StudentTracker.Auth;
 using StudentTracker.Data;
 using StudentTracker.Models;
 using StudentTracker.Services;
@@ -10,16 +12,34 @@ using StudentTracker.Services;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 144L * 1024 * 1024);
+
 var connection = builder.Configuration.GetConnectionString("StudentTracker")
     ?? throw new InvalidOperationException("Set ConnectionStrings__StudentTracker to a PostgreSQL connection string.");
 builder.Services.AddDbContext<TrackerDb>(options => options.UseNpgsql(connection));
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddOpenApi();
-builder.Services.AddAuthentication(TrackerAuthentication.SchemeName)
-    .AddScheme<AuthenticationSchemeOptions, TrackerAuthentication>(TrackerAuthentication.SchemeName, _ => { });
+
+const string combinedAuthScheme = "TrackerAuth";
+builder.Services.AddAuthentication(combinedAuthScheme)
+    .AddPolicyScheme(combinedAuthScheme, combinedAuthScheme, options =>
+    {
+        options.ForwardDefaultSelector = context =>
+            AuthenticationHeaderValue.TryParse(context.Request.Headers.Authorization, out var header)
+            && header.Scheme.Equals("Basic", StringComparison.OrdinalIgnoreCase)
+                ? TrackerAuthentication.SchemeName
+                : SessionAuthenticationHandler.SchemeName;
+    })
+    .AddScheme<AuthenticationSchemeOptions, SessionAuthenticationHandler>(
+        SessionAuthenticationHandler.SchemeName,
+        _ => { })
+    .AddScheme<AuthenticationSchemeOptions, TrackerAuthentication>(
+        TrackerAuthentication.SchemeName,
+        _ => { });
 builder.Services.AddAuthorization();
+
 builder.Services.AddScoped<IPasswordHasher<UserAccount>, PasswordHasher<UserAccount>>();
 builder.Services.AddScoped<ICredentialVerifier, PasswordCredentialVerifier>();
+builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<CommandExecutor>();
 builder.Services.AddScoped<ProjectPolicy>();
 builder.Services.AddScoped<ProjectService>();
@@ -43,10 +63,24 @@ var app = builder.Build();
 await using (var scope = app.Services.CreateAsyncScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<TrackerDb>();
-    if (app.Configuration.GetValue<bool>("Database:Migrate"))
+    var shouldMigrate = app.Configuration.GetValue<bool?>("Database:Migrate")
+        ?? app.Configuration.GetValue("Database:AutoMigrate", app.Environment.IsDevelopment());
+    if (shouldMigrate)
+    {
         await db.Database.MigrateAsync();
-    await AccountProvisioning.Provision(db, scope.ServiceProvider.GetRequiredService<IPasswordHasher<UserAccount>>(),
-        app.Configuration, CancellationToken.None);
+    }
+
+    await AccountProvisioning.Provision(
+        db,
+        scope.ServiceProvider.GetRequiredService<IPasswordHasher<UserAccount>>(),
+        app.Configuration,
+        CancellationToken.None);
+
+    if (app.Configuration.GetValue("Auth:SeedDemoUsers", false))
+    {
+        var authService = scope.ServiceProvider.GetRequiredService<AuthService>();
+        await authService.SeedDemoUsersAsync();
+    }
 }
 
 app.Use(async (context, next) =>
@@ -80,13 +114,6 @@ if (frontendRoot is not null)
             path.StartsWith("/.", StringComparison.Ordinal))
         {
             context.Response.StatusCode = StatusCodes.Status404NotFound;
-            return;
-        }
-
-        if ((path == "/" || path.EndsWith(".html", StringComparison.OrdinalIgnoreCase))
-            && !(await context.AuthenticateAsync()).Succeeded)
-        {
-            await context.ChallengeAsync();
             return;
         }
 

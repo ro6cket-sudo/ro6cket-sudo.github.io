@@ -534,7 +534,7 @@ namespace StudentTracker.Data.Migrations
 
                     b.ToTable("Submissions", t =>
                         {
-                            t.HasCheckConstraint("CK_Submission_Result", "(\"Kind\" = 0 AND \"Release\" IS NOT NULL AND \"ChangeUrl\" IS NOT NULL AND \"SelectedDuplicateId\" IS NULL)\nOR (\"Kind\" = 2 AND \"Reason\" IS NOT NULL AND \"SelectedDuplicateId\" IS NOT NULL AND \"SelectedDuplicateId\" <> \"TicketId\"\n    AND \"Release\" IS NULL AND \"ChangeUrl\" IS NULL)\nOR (\"Kind\" IN (1, 3) AND \"Reason\" IS NOT NULL AND \"SelectedDuplicateId\" IS NULL\n    AND \"Release\" IS NULL AND \"ChangeUrl\" IS NULL)");
+                            t.HasCheckConstraint("CK_Submission_Result", "(\"Kind\" = 0 AND \"Release\" IS NOT NULL AND \"ChangeUrl\" IS NOT NULL AND \"SelectedDuplicateId\" IS NULL)\r\nOR (\"Kind\" = 2 AND \"Reason\" IS NOT NULL AND \"SelectedDuplicateId\" IS NOT NULL AND \"SelectedDuplicateId\" <> \"TicketId\"\r\n    AND \"Release\" IS NULL AND \"ChangeUrl\" IS NULL)\r\nOR (\"Kind\" IN (1, 3) AND \"Reason\" IS NOT NULL AND \"SelectedDuplicateId\" IS NULL\r\n    AND \"Release\" IS NULL AND \"ChangeUrl\" IS NULL)");
                         });
                 });
 
@@ -655,6 +655,41 @@ namespace StudentTracker.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("Accounts");
+                });
+
+            modelBuilder.Entity("StudentTracker.Models.UserSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("LastRefreshedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Sessions");
                 });
 
             modelBuilder.Entity("CommentMentions", b =>
@@ -884,6 +919,17 @@ namespace StudentTracker.Data.Migrations
                     b.Navigation("Assignee");
 
                     b.Navigation("Reporter");
+                });
+
+            modelBuilder.Entity("StudentTracker.Models.UserSession", b =>
+                {
+                    b.HasOne("StudentTracker.Models.UserAccount", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("StudentTracker.Models.Attachment", b =>
