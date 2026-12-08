@@ -8,9 +8,10 @@ public record TicketListItemDto(
     TicketPriority Priority,
     Guid? AssigneeId,
     string? AssigneeName,
-    DateTime? Deadline,
+    DateOnly? Deadline,
     string DiscoveryVersion,
-    DateTime CreatedAt
+    DateTime CreatedAt,
+    long Version
 );
 
 public record TicketDetailsDto(
@@ -26,25 +27,26 @@ public record TicketDetailsDto(
     string AuthorName,
     Guid? AssigneeId,
     string? AssigneeName,
-    DateTime? Deadline,
+    DateOnly? Deadline,
     List<string> Attachments,
     List<TicketCommentDto> Comments,
     List<TicketHistoryItemDto> History,
-    DateTime CreatedAt
-);
-
-public record CreateTicketRequest(
-    string Title,
-    string ReproductionSteps,
-    TicketPriority Priority,
-    string DiscoveryVersion,
-    DateTime? Deadline,
-    List<string>? Attachments
+    DateTime CreatedAt,
+    string Actual,
+    string Expected,
+    Guid? DeadlineSetById,
+    long Version,
+    Guid? CanonicalOriginalId,
+    Guid? PendingSubmissionId,
+    Guid? AcceptedSubmissionId,
+    IReadOnlyList<SubmissionResult> Submissions,
+    IReadOnlyList<FileInfoDto> Files
 );
 
 public record AssignTicketRequest(
     Guid? AssigneeId,
-    string? Reason
+    string? Reason,
+    long? Version = null
 );
 
 public record SubmitReviewRequest(
@@ -52,17 +54,22 @@ public record SubmitReviewRequest(
     string? ReleaseVersion,
     string? MergeRequestUrl,
     Guid? OriginalTicketId,
-    string? Justification
+    string? Justification,
+    List<FileInput>? Files = null,
+    long? Version = null
 );
 
 public record VerifyTicketRequest(
     bool Approved,
-    string Comment
+    string? Comment,
+    Guid? SubmissionId = null,
+    List<FileInput>? Files = null,
+    long? Version = null
 );
 
 public record AddCommentRequest(
     string Text,
-    List<string>? Attachments
+    List<FileInput>? Files = null
 );
 
 public record TicketCommentDto(
@@ -71,12 +78,20 @@ public record TicketCommentDto(
     string AuthorName,
     string Text,
     List<string> Attachments,
-    DateTime CreatedAt
+    DateTime CreatedAt,
+    IReadOnlyList<Guid> MentionedUserIds,
+    IReadOnlyList<FileInfoDto> Files
 );
 
 public record TicketHistoryItemDto(
     Guid Id,
     string EventDescription,
     string PerformedByName,
-    DateTime Timestamp
+    DateTime Timestamp,
+    string? Reason,
+    Guid? ActorId,
+    string ActorKind,
+    Guid? RelatedAttemptId,
+    string? OldValue,
+    string? NewValue
 );

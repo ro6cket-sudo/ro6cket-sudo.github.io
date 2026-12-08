@@ -11,8 +11,9 @@ public record ProjectMemberDto(
 );
 
 public record InviteMemberRequest(
-    string Email,
-    List<ProjectRole> Roles
+    string? Email,
+    List<ProjectRole> Roles,
+    string? Recipient = null
 );
 
 public record ProjectInviteDto(
@@ -23,5 +24,7 @@ public record ProjectInviteDto(
     string Email,
     List<ProjectRole> OfferedRoles,
     DateTime ExpiresAt,
-    string Status
+    string Status,
+    DateTime SentAt,
+    string Username
 );

@@ -20,7 +20,8 @@ public record ProjectDetailsDto(
     string LeaderName,
     DateTime CreatedAt,
     int TotalTicketsCount,
-    int MembersCount
+    int MembersCount,
+    long Version
 );
 
 public record CreateProjectRequest(
@@ -35,5 +36,6 @@ public record UpdateProjectRequest(
     string Name,
     string? Description,
     string SoftwareVersion,
-    string GitRemoteUrl
+    string GitRemoteUrl,
+    long? Version = null
 );
