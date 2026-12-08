@@ -41,6 +41,7 @@
     <main class="content">
         <header class="content-header">
             <h1 class="page-title" id="settings-title">Настройки проекта</h1>
+            <button class="button create-button" type="button">+ Пригласить участника</button>
         </header>
 
         <div class="project-params" id="project-params">
@@ -51,6 +52,119 @@
             <span class="params-value" id="project-description">Описание: —</span>
             <button class="button dark" id="edit-project-btn" type="button" hidden>Изменить</button>
         </div>
+
+        <div class="settings-table-panel">
+            <table class="settings-table members-table">
+                <thead>
+                <tr>
+                    <th scope="col">#</th>
+                    <th scope="col">Участник и роли</th>
+                    <th scope="col">Статус</th>
+                    <th scope="col">Тикеты</th>
+                    <th scope="col">В проекте с</th>
+                    <th scope="col">Действия</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr>
+                    <td>01</td>
+                    <td>
+                        <strong>@dmitry_lead (Дмитрий Л.) — вы</strong>
+                        <small>Руководитель, Разработчик</small>
+                    </td>
+                    <td><span class="member-status">Активен</span></td>
+                    <td>1 в работе</td>
+                    <td>01.09.2026</td>
+                    <td>
+                        <button class="button transfer-button" type="button">Передать руководство</button>
+                    </td>
+                </tr>
+                <tr>
+                    <td>02</td>
+                    <td>
+                        <strong>@alex_dev (Алексей С.)</strong>
+                        <small>Разработчик</small>
+                    </td>
+                    <td><span class="member-status">Активен</span></td>
+                    <td>2 в работе</td>
+                    <td>05.09.2026</td>
+                    <td>
+                        <div class="actions">
+                            <button class="button dark" type="button">Изменить роли</button>
+                            <button class="button dark" type="button">Исключить</button>
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <td>03</td>
+                    <td>
+                        <strong>@tester_olga (Ольга Т.)</strong>
+                        <small>Тестировщик</small>
+                    </td>
+                    <td><span class="member-status">Активен</span></td>
+                    <td>—</td>
+                    <td>05.09.2026</td>
+                    <td>
+                        <div class="actions">
+                            <button class="button dark" type="button">Изменить роли</button>
+                            <button class="button dark" type="button">Исключить</button>
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <td>04</td>
+                    <td>
+                        <strong>@elena_dev (Елена М.)</strong>
+                        <small>Разработчик</small>
+                    </td>
+                    <td><span class="member-status">Активен</span></td>
+                    <td>1 в работе</td>
+                    <td>10.09.2026</td>
+                    <td>
+                        <div class="actions">
+                            <button class="button dark" type="button">Изменить роли</button>
+                            <button class="button dark" type="button">Исключить</button>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+
+            <p class="settings-table-footer">4 участника</p>
+        </div>
+
+        <div class="settings-table-panel">
+            <table class="settings-table invites-table">
+                <thead>
+                <tr>
+                    <th scope="col">#</th>
+                    <th scope="col">Приглашение</th>
+                    <th scope="col">Статус</th>
+                    <th scope="col">Роль</th>
+                    <th scope="col">Действует</th>
+                    <th scope="col">Действия</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr>
+                    <td>01</td>
+                    <td>
+                        <strong>olga.new@edu.ru</strong>
+                        <small>Пригласил @dmitry_lead 17.10.2026</small>
+                    </td>
+                    <td><span class="member-status">Ожидает</span></td>
+                    <td>Тестировщик</td>
+                    <td>до 24.10.2026</td>
+                    <td><button class="button dark" type="button">Отозвать</button></td>
+                </tr>
+                </tbody>
+            </table>
+
+            <p class="settings-table-footer">
+                1 активное приглашение (принятые и отозванные не показываются)
+            </p>
+        </div>
+
     </main>
 </div>
 

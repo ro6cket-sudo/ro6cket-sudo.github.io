@@ -37,99 +37,75 @@
 
         <p class="profile" id="profile-username">@...</p>
     </aside>
-
     <main class="content">
         <header class="content-header">
-            <h1 class="page-title">Настройки проекта</h1>
-            <button class="button create-button" type="button">+ Пригласить участника</button>
+            <h1 class="page-title" id="registry-title">Реестр тикетов проекта</h1>
+            <button class="button create-button" id="open-create-ticket" type="button">
+                + Создать тикет
+            </button>
         </header>
 
-        <div class="project-params">
-            <span class="params-label">Параметры:</span>
-            <span class="params-value">StudentTracker</span>
-            <span class="params-value">Версия ПО: v0.1.0-alpha</span>
-            <span class="params-value">Git: github.com/edu-team/student-tracker.git</span>
-            <button class="button dark" type="button">Изменить</button>
-        </div>
-        <div class="settings-table-panel">
-            <table class="settings-table" aria-label="Участники проекта">
-                <thead>
-                <tr>
-                    <th scope="col">#</th>
-                    <th scope="col">Участник и роли</th>
-                    <th scope="col">Статус</th>
-                    <th scope="col">Тикеты</th>
-                    <th scope="col">В проекте с</th>
-                    <th scope="col">Действия</th>
-                </tr>
-                </thead>
-                <tbody>
-                <tr>
-                    <td>01</td>
-                    <td>
-                        <strong>@dmitry_lead (Дмитрий Л.) — вы</strong>
-                        <small>Руководитель, Разработчик</small>
-                    </td>
-                    <td><span class="member-status">Активен</span></td>
-                    <td>1 в работе</td>
-                    <td>01.09.2026</td>
-                    <td>
-                        <button class="button transfer-button" type="button">Передать руководство</button>
-                    </td>
-                </tr>
-                <tr>
-                    <td>02</td>
-                    <td>
-                        <strong>@alex_dev (Алексей С.)</strong>
-                        <small>Разработчик</small>
-                    </td>
-                    <td><span class="member-status">Активен</span></td>
-                    <td>2 в работе</td>
-                    <td>05.09.2026</td>
-                    <td>
-                        <div class="actions">
-                            <button class="button dark" type="button">Изменить роли</button>
-                            <button class="button dark" type="button">Исключить</button>
-                        </div>
-                    </td>
-                </tr>
-                <tr>
-                    <td>03</td>
-                    <td>
-                        <strong>@tester_olga (Ольга Т.)</strong>
-                        <small>Тестировщик</small>
-                    </td>
-                    <td><span class="member-status">Активен</span></td>
-                    <td>—</td>
-                    <td>05.09.2026</td>
-                    <td>
-                        <div class="actions">
-                            <button class="button dark" type="button">Изменить роли</button>
-                            <button class="button dark" type="button">Исключить</button>
-                        </div>
-                    </td>
-                </tr>
-                <tr>
-                    <td>04</td>
-                    <td>
-                        <strong>@elena_dev (Елена М.)</strong>
-                        <small>Разработчик</small>
-                    </td>
-                    <td><span class="member-status">Активен</span></td>
-                    <td>1 в работе</td>
-                    <td>10.09.2026</td>
-                    <td>
-                        <div class="actions">
-                            <button class="button dark" type="button">Изменить роли</button>
-                            <button class="button dark" type="button">Исключить</button>
-                        </div>
-                    </td>
-                </tr>
-                </tbody>
-            </table>
+        <div class="toolbar">
+            <span class="toolbar-title">Фильтры и поиск:</span>
 
-            <p class="settings-table-footer">4 участника</p>
+            <input class="field search" id="search-input" type="search"
+                   placeholder="Поиск по названию или #ID...">
+
+            <select class="field status-filter" id="status-filter">
+                <option value="">Статус: Все</option>
+                <option value="New">Новый</option>
+                <option value="InProgress">В работе</option>
+                <option value="OnReview">На ревью</option>
+                <option value="Closed">Закрыт</option>
+            </select>
+
+            <select class="field priority-filter" id="priority-filter">
+                <option value="">Приоритет: Все</option>
+                <option value="Critical">Critical</option>
+                <option value="High">High</option>
+                <option value="Medium">Medium</option>
+                <option value="Low">Low</option>
+            </select>
+
+            <select class="field assignee-filter" id="assignee-filter">
+                <option value="">Исполнитель: Все</option>
+                <option value="unassigned">Не назначен</option>
+            </select>
         </div>
+
+        <section class="table-panel">
+            <div class="table-scroll">
+                <table class="records ticket-table">
+                    <thead>
+                    <tr>
+                        <th class="column number-column" scope="col">ID</th>
+                        <th class="column title-column" scope="col">Название тикета</th>
+                        <th class="column status-column" scope="col">Статус</th>
+                        <th class="column priority-column" scope="col">Приоритет</th>
+                        <th class="column person-column" scope="col">Исполнитель</th>
+                        <th class="column deadline-column" scope="col">Дедлайн</th>
+                        <th class="column action-column" scope="col">Действие</th>
+                    </tr>
+                    </thead>
+
+                    <tbody id="tickets-tbody">
+                    <tr>
+                        <td colspan="7" class="response-status">Загрузка тикетов...</td>
+                    </tr>
+                    </tbody>
+
+                    <tbody class="tickets-empty">
+                    <tr>
+                        <td colspan="7">В проекте пока нет тикетов. Тестировщик может создать первый: «+ Создать тикет».</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <footer class="table-footer">
+                <span class="result-count" id="result-count">Показано 0 тикетов</span>
+            </footer>
+        </section>
     </main>
 </div>
 

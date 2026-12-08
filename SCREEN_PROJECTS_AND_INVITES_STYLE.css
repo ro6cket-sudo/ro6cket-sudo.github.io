@@ -371,22 +371,23 @@
     border-top: 1px solid #2a2a2a;
 }
 
-.members-table {
+.members-table,
+.invites-table {
     table-layout: fixed;
     width: 870px;
 }
 
-.members-table th,
-.members-table td {
+:is(.members-table, .invites-table) th,
+:is(.members-table, .invites-table) td {
     padding: 0 15px;
 }
 
-.members-table th:nth-child(1) { width: 73px; }
-.members-table th:nth-child(2) { width: 273px; }
-.members-table th:nth-child(3) { width: 62px; }
-.members-table th:nth-child(4) { width: 93px; }
-.members-table th:nth-child(5) { width: 113px; }
-.members-table th:nth-child(6) { width: 256px; }
+:is(.members-table, .invites-table) th:nth-child(1) { width: 73px; }
+:is(.members-table, .invites-table) th:nth-child(2) { width: 273px; }
+:is(.members-table, .invites-table) th:nth-child(3) { width: 62px; }
+:is(.members-table, .invites-table) th:nth-child(4) { width: 93px; }
+:is(.members-table, .invites-table) th:nth-child(5) { width: 113px; }
+:is(.members-table, .invites-table) th:nth-child(6) { width: 256px; }
 
 .settings-table tbody tr:nth-child(even) {
     background: #202020;
