@@ -1,207 +1,173 @@
-const registryTitle = document.getElementById("registry-title");
-const windowTitle = document.getElementById("window-title");
-const navRegistry = document.getElementById("nav-registry");
-const searchInput = document.getElementById("search-input");
-const statusFilter = document.getElementById("status-filter");
-const priorityFilter = document.getElementById("priority-filter");
-const assigneeFilter = document.getElementById("assignee-filter");
-const tbody = document.getElementById("tickets-tbody");
-const resultCount = document.getElementById("result-count");
+const get = id => document.getElementById(id);
+const registryTitle = get("registry-title");
+const tbody = get("tickets-tbody");
+const resultCount = get("result-count");
+const searchInput = get("search-input");
+const filters = {
+    status: get("status-filter"),
+    priority: get("priority-filter"),
+    assignee: get("assignee-filter")
+};
+const empty = document.querySelector(".tickets-empty");
+const content = document.querySelector("main");
+const createButton = get("open-create-ticket");
+const createForm = get("create-ticket-form");
+const createDialog = get("create-ticket-dialog");
+const takeTicket = createCommandSender();
 
-const createTicketDialog = document.getElementById("create-ticket-dialog");
-const createTicketForm = document.getElementById("create-ticket-form");
-const createTicketError = document.getElementById("create-ticket-error");
+let project;
+let roles = [];
+let tickets = [];
+let refreshNumber = 0;
+let searchTimer;
 
-let currentUser = null;
-let currentProjectId = null;
-let loadedTickets = [];
+bindDialog(createDialog, createButton, [get("close-create-ticket"), get("cancel-create-ticket")]);
+createForm.elements.namedItem("attachments").accept = ATTACHMENT_ACCEPT;
+createButton.addEventListener("click", () => {
+    const version = createForm.elements.namedItem("discoveryVersion");
+    if (!version.value) version.value = project.softwareVersion;
+});
 
-bindDialog(
-    createTicketDialog,
-    document.getElementById("open-create-ticket"),
-    [
-        document.getElementById("close-create-ticket"),
-        document.getElementById("cancel-create-ticket")
-    ]
-);
-
-function renderAssigneeOptions(members) {
-    const fixedOptions = `
-        <option value="">Исполнитель: Все</option>
-        <option value="unassigned">Не назначен</option>
-    `;
-    const memberOptions = members
-        .map((m) => `<option value="${escapeHtml(m.userId)}">${escapeHtml(m.fullName)} (@${escapeHtml(m.username)})</option>`)
-        .join("");
-    assigneeFilter.innerHTML = fixedOptions + memberOptions;
+function ticketsRoute() {
+    return "/projects/" + encodeURIComponent(project.id) + "/tickets";
 }
 
-function renderTickets() {
-    const search = searchInput.value.trim().toLowerCase();
-    const onlyUnassigned = assigneeFilter.value === "unassigned";
+function renderAssigneeOptions(members) {
+    const assignee = filters.assignee;
+    assignee.replaceChildren(new Option("Исполнитель: Все", ""), new Option("Не назначен", "unassigned"));
+    for (const member of members.filter(item => item.roles.includes("Developer"))) {
+        assignee.append(new Option(member.fullName + " (@" + member.username + ")", member.userId));
+    }
+}
 
-    const filtered = loadedTickets.filter((ticket) => {
-        if (onlyUnassigned && ticket.assigneeId) {
-            return false;
-        }
-        if (search) {
-            const numberText = `#bug-${ticket.ticketNumber}`;
-            const titleText = (ticket.title || "").toLowerCase();
-            return numberText.includes(search) || titleText.includes(search);
-        }
-        return true;
-    });
+function renderTickets(hasFilters) {
+    const noTickets = !tickets.length && !hasFilters;
+    content.classList.toggle("registry-empty", noTickets);
+    empty.hidden = !noTickets;
+    resultCount.textContent = "Показано " + tickets.length + " тикетов";
 
-    resultCount.textContent = `Показано ${filtered.length} из ${loadedTickets.length} тикетов`;
-
-    if (filtered.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" class="response-status">Тикеты по выбранным фильтрам не найдены.</td></tr>';
+    if (!tickets.length) {
+        tbody.innerHTML = noTickets ? "" :
+            '<tr><td colspan="7" class="response-status">Тикеты по выбранным фильтрам не найдены.</td></tr>';
         return;
     }
 
-    tbody.innerHTML = filtered.map((ticket, index) => {
+    tbody.innerHTML = tickets.map((ticket, index) => {
         const rowClass = index % 2 === 1 ? "record alternate" : "record";
-        const statusLabel = STATUS_LABELS[ticket.status] || ticket.status;
-        const cardHref = `SCREEN_TICKET_CARD.html?ticketId=${encodeURIComponent(ticket.id)}&projectId=${encodeURIComponent(currentProjectId)}`;
-        const takeBtn = !ticket.assigneeId && ticket.status === "New"
-            ? `<button class="button row-button" type="button" data-take-id="${escapeHtml(ticket.id)}">Взять в работу</button>`
+        const cardHref = "SCREEN_TICKET_CARD.html?ticketId=" + encodeURIComponent(ticket.id) +
+            "&projectId=" + encodeURIComponent(project.id);
+        const takeButton = roles.includes("Developer") && !ticket.assigneeId && ticket.status === "New"
+            ? '<button class="button row-button" type="button" data-take-id="' + escapeHtml(ticket.id) + '">Взять в работу</button>'
             : "";
-
-        return `
-            <tr class="${rowClass}">
-                <td class="cell number-cell"><b>#BUG-${escapeHtml(ticket.ticketNumber)}</b></td>
-                <td class="cell">
-                    <strong class="row-title">${escapeHtml(ticket.title)}</strong>
-                    <small class="row-subtitle">Версия: ${escapeHtml(ticket.discoveryVersion)}</small>
-                </td>
-                <td class="cell"><span class="badge">${escapeHtml(statusLabel)}</span></td>
-                <td class="cell">${escapeHtml(ticket.priority)}</td>
-                <td class="cell">${escapeHtml(ticket.assigneeName || "Не назначен")}</td>
-                <td class="cell">${escapeHtml(formatDate(ticket.deadline))}</td>
-                <td class="cell">
-                    <div class="row-actions">
-                        ${takeBtn}
-                        <a class="button row-button dark" href="${cardHref}">Открыть →</a>
-                    </div>
-                </td>
-            </tr>
-        `;
+        return '<tr class="' + rowClass + '">' +
+            '<td class="cell number-cell"><b>#BUG-' + escapeHtml(ticket.ticketNumber) + '</b></td>' +
+            '<td class="cell"><strong class="row-title">' + escapeHtml(ticket.title) + '</strong>' +
+            '<small class="row-subtitle">Версия: ' + escapeHtml(ticket.discoveryVersion) + '</small></td>' +
+            '<td class="cell"><span class="badge">' + escapeHtml(STATUS_LABELS[ticket.status] || ticket.status) + '</span></td>' +
+            '<td class="cell">' + escapeHtml(ticket.priority) + '</td>' +
+            '<td class="cell">' + escapeHtml(ticket.assigneeName || "Не назначен") + '</td>' +
+            '<td class="cell">' + escapeHtml(formatDate(ticket.deadline)) + '</td>' +
+            '<td class="cell"><div class="row-actions">' + takeButton +
+            '<a class="button row-button dark" href="' + cardHref + '">Открыть →</a></div></td></tr>';
     }).join("");
 }
 
-async function fetchTickets() {
-    const params = new URLSearchParams();
-    if (statusFilter.value) {
-        params.set("status", statusFilter.value);
-    }
-    if (priorityFilter.value) {
-        params.set("priority", priorityFilter.value);
-    }
-    if (assigneeFilter.value && assigneeFilter.value !== "unassigned") {
-        params.set("assigneeId", assigneeFilter.value);
-    }
-
-    const query = params.toString();
-    const path = `/projects/${encodeURIComponent(currentProjectId)}/tickets${query ? `?${query}` : ""}`;
-    loadedTickets = (await apiRequest(path)) || [];
-    renderTickets();
+function showListError(error) {
+    content.classList.remove("registry-empty");
+    empty.hidden = true;
+    tbody.innerHTML = '<tr><td colspan="7" class="response-status">' + escapeHtml(error.message) + '</td></tr>';
+    resultCount.textContent = "";
 }
 
-tbody.addEventListener("click", async (event) => {
-    const button = event.target.closest("button[data-take-id]");
-    if (!button || !currentUser) {
-        return;
+async function fetchTickets() {
+    clearTimeout(searchTimer);
+    const request = ++refreshNumber;
+    const params = new URLSearchParams();
+    for (const [parameter, control] of Object.entries(filters)) {
+        if (control.value) params.set(parameter, control.value);
     }
+    const search = searchInput.value.trim();
+    if (search) params.set("q", search);
 
+    try {
+        const result = await apiRequest(ticketsRoute() + (params.size ? "?" + params : ""));
+        if (request !== refreshNumber) return;
+        tickets = result;
+        renderTickets(params.size > 0);
+    } catch (error) {
+        if (request === refreshNumber) showListError(error);
+    }
+}
+
+for (const filter of Object.values(filters)) {
+    filter.addEventListener("change", () => {
+        if (project) fetchTickets();
+    });
+}
+searchInput.addEventListener("input", () => {
+    if (!project) return;
+    clearTimeout(searchTimer);
+    refreshNumber++;
+    searchTimer = setTimeout(fetchTickets, 200);
+});
+
+tbody.addEventListener("click", async event => {
+    const button = event.target.closest("button[data-take-id]");
+    if (!button) return;
+    const ticket = tickets.find(item => item.id === button.dataset.takeId);
+    if (!ticket) return;
     button.disabled = true;
     try {
-        const ticketId = button.dataset.takeId;
-        await apiRequest(`/tickets/${encodeURIComponent(ticketId)}/assign`, {
-            method: "PATCH",
-            body: JSON.stringify({
-                assigneeId: currentUser.id,
-                reason: "Взял в работу из реестра"
-            })
-        });
+        await takeTicket("/tickets/" + encodeURIComponent(ticket.id) + "/take", "POST", { version: ticket.version });
         await fetchTickets();
     } catch (error) {
         alert(error.message);
+        if (error.status === 409) await fetchTickets();
+    } finally {
         button.disabled = false;
     }
 });
 
-for (const filterEl of [statusFilter, priorityFilter, assigneeFilter]) {
-    filterEl.addEventListener("change", () => {
-        fetchTickets().catch((error) => alert(error.message));
+bindCommandForm(createForm, async (data, send) => {
+    await send(ticketsRoute(), "POST", {
+        title: data.get("title").trim(),
+        reproductionSteps: data.get("reproductionSteps").trim(),
+        actual: data.get("actual").trim(),
+        expected: data.get("expected").trim(),
+        priority: data.get("priority"),
+        discoveryVersion: data.get("discoveryVersion").trim() || null,
+        deadline: data.get("deadline") || null,
+        files: await encodeFiles(data.getAll("attachments"))
     });
-}
-
-searchInput.addEventListener("input", renderTickets);
-
-createTicketForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    createTicketError.hidden = true;
-
-    const formData = new FormData(createTicketForm);
-    const deadlineRaw = formData.get("deadline")?.toString();
-    const payload = {
-        title: formData.get("title")?.toString().trim(),
-        reproductionSteps: formData.get("reproductionSteps")?.toString().trim(),
-        priority: formData.get("priority")?.toString(),
-        discoveryVersion: formData.get("discoveryVersion")?.toString().trim(),
-        deadline: deadlineRaw ? new Date(deadlineRaw).toISOString() : null,
-        attachments: []
-    };
-
-    try {
-        await apiRequest(`/projects/${encodeURIComponent(currentProjectId)}/tickets`, {
-            method: "POST",
-            body: JSON.stringify(payload)
-        });
-        createTicketForm.reset();
-        createTicketDialog.close();
-        await fetchTickets();
-    } catch (error) {
-        createTicketError.textContent = error.message;
-        createTicketError.hidden = false;
-    }
+    createForm.reset();
+    createDialog.close();
+    for (const filter of Object.values(filters)) filter.value = "";
+    searchInput.value = "";
+    await fetchTickets();
 });
-
-async function resolveProjectId() {
-    const fromUrl = getQueryParam("projectId");
-    if (fromUrl) {
-        return fromUrl;
-    }
-    const projects = await apiRequest("/projects");
-    return projects?.[0]?.id || null;
-}
 
 async function init() {
     try {
-        currentUser = await loadCurrentUser();
-        currentProjectId = await resolveProjectId();
-
-        if (!currentProjectId) {
-            tbody.innerHTML = '<tr><td colspan="7" class="response-status">Нет доступных проектов. Создайте проект на главном экране.</td></tr>';
+        const user = await loadCurrentUser();
+        const projectId = getQueryParam("projectId") || (await apiRequest("/projects"))[0]?.id;
+        if (!projectId) {
+            showListError(new Error("Проект не найден. Создайте проект на главном экране."));
             return;
         }
-
-        navRegistry.href = `SCREEN_TICKET_REGISTRY.html?projectId=${encodeURIComponent(currentProjectId)}`;
-
-        const [project, members] = await Promise.all([
-            apiRequest(`/projects/${encodeURIComponent(currentProjectId)}`),
-            apiRequest(`/projects/${encodeURIComponent(currentProjectId)}/members`)
-        ]);
-
-        if (project) {
-            registryTitle.textContent = `Реестр тикетов: ${project.name}`;
-            windowTitle.textContent = `Реестр тикетов — ${project.name}`;
-        }
-
-        renderAssigneeOptions(members || []);
+        const path = "/projects/" + encodeURIComponent(projectId);
+        const [details, members] = await Promise.all([apiRequest(path), apiRequest(path + "/members")]);
+        project = details;
+        roles = members.find(member => member.userId === user.id)?.roles || [];
+        registryTitle.textContent = "Реестр тикетов проекта: " + project.name;
+        get("window-title").textContent = registryTitle.textContent;
+        const query = "?projectId=" + encodeURIComponent(project.id);
+        get("nav-registry").href = "SCREEN_TICKET_REGISTRY.html" + query;
+        get("nav-settings-from-registry").href = "SCREEN_PROJECT_SETTINGS.html" + query;
+        createButton.hidden = !roles.includes("Tester");
+        renderAssigneeOptions(members);
         await fetchTickets();
     } catch (error) {
-        tbody.innerHTML = `<tr><td colspan="7" class="response-status">Ошибка загрузки: ${escapeHtml(error.message)}</td></tr>`;
+        showListError(error);
     }
 }
 

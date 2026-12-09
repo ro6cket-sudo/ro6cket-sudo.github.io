@@ -1,298 +1,351 @@
-const DEFAULT_TICKET_ID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+const get = id => document.getElementById(id);
+const ticketId = getQueryParam("ticketId") || getQueryParam("ticket");
+const statusBanner = get("card-status-banner");
+const actionsBox = get("status-actions-box");
+const assignForm = get("assign-form");
+const priorityForm = get("priority-form");
+const deadlineForm = get("deadline-form");
+const reviewForm = get("review-form");
+const rejectForm = get("reject-review-dialog").querySelector("form");
+const commentForm = get("comment-form");
+const commentFiles = get("comment-files");
+const sendAction = createCommandSender();
 
-const backToRegistry = document.getElementById("back-to-registry");
-const navCurrentCard = document.getElementById("nav-current-card");
-const statusBanner = document.getElementById("card-status-banner");
+const RESOLUTION_LABELS = {
+    Fixed: "Исправлен",
+    NotABug: "Не баг",
+    Duplicate: "Дубликат",
+    CannotReproduce: "Не воспроизводится"
+};
 
-const ticketNumberEl = document.getElementById("ticket-number");
-const ticketStatusEl = document.getElementById("ticket-status");
-const ticketMetaEl = document.getElementById("ticket-meta");
-const ticketTitleEl = document.getElementById("ticket-title");
-const windowTitleEl = document.getElementById("window-title");
+let actor;
+let ticket;
+let members = [];
+let actionPending = false;
 
-const stepsBox = document.getElementById("ticket-steps");
-const attachmentsBox = document.getElementById("ticket-attachments");
-const historyBox = document.getElementById("ticket-history");
-const commentsTitle = document.getElementById("comments-title");
-const commentsBox = document.getElementById("ticket-comments");
-
-const commentForm = document.getElementById("comment-form");
-const commentTextInput = document.getElementById("comment-text");
-const commentFilesInput = document.getElementById("comment-files");
-const selectedFilesNote = document.getElementById("selected-files-note");
-
-const assigneeBox = document.getElementById("ticket-assignee-box");
-const priorityBox = document.getElementById("ticket-priority-box");
-const deadlineBox = document.getElementById("ticket-deadline-box");
-const statusActionsTitle = document.getElementById("status-actions-title");
-const statusActionsBox = document.getElementById("status-actions-box");
-
-const assignDialog = document.getElementById("assign-dialog");
-const assignForm = document.getElementById("assign-form");
-const assignMemberSelect = document.getElementById("assign-member-select");
-
-const reviewDialog = document.getElementById("review-dialog");
-const reviewForm = document.getElementById("review-form");
-
-const deadlineDialog = document.getElementById("deadline-dialog");
-const deadlineForm = document.getElementById("deadline-form");
-const currentDeadlineInput = document.getElementById("current-deadline");
-
-let currentTicketId = getQueryParam("ticketId") || getQueryParam("ticket") || DEFAULT_TICKET_ID;
-let currentTicket = null;
-
-bindDialog(
-    assignDialog,
-    document.getElementById("open-assign-dialog"),
-    [
-        document.getElementById("close-assign-dialog"),
-        document.getElementById("cancel-assign-dialog")
-    ]
-);
-
-bindDialog(
-    reviewDialog,
-    null,
-    [
-        document.getElementById("close-review-dialog"),
-        document.getElementById("cancel-review-dialog")
-    ]
-);
-
-bindDialog(
-    deadlineDialog,
-    null, [
-        document.getElementById("cancel-deadline-dialog")
-]);
-
-document.getElementById("open-deadline-dialog").addEventListener("click", () => {
-    if (!currentTicket) {
-        return;
-    }
-
-    deadlineForm.reset();
-
-    const deadline = currentTicket.deadline;
-    currentDeadlineInput.value = deadline
-        ? new Date(deadline).toLocaleDateString("ru-RU", { timeZone: "Asia/Tomsk" })
-        : "— (не назначен)";
-
-    deadlineDialog.showModal();
-});
+function ticketRoute() {
+    return "/tickets/" + encodeURIComponent(ticketId);
+}
 
 function showBanner(message) {
     statusBanner.textContent = message;
     statusBanner.hidden = !message;
 }
 
-function renderMultilineLines(container, text, emptyText) {
-    const lines = (text || "").split(/\r?\n/).filter((line) => line.trim() !== "");
-    if (lines.length === 0) {
-        container.innerHTML = `<p class="detail-line">${escapeHtml(emptyText)}</p>`;
-        return;
-    }
-    container.innerHTML = lines
-        .map((line) => `<p class="detail-line">${escapeHtml(line)}</p>`)
-        .join("");
+function paragraphs(values) {
+    return values.map(value => '<p class="detail-line">' + escapeHtml(value) + '</p>').join("");
 }
 
-function renderStatusActions(ticket) {
-    const statusLabel = STATUS_LABELS[ticket.status] || ticket.status;
-    statusActionsTitle.textContent = `ДЕЙСТВИЯ ПО СТАТУСУ «${statusLabel.toUpperCase()}»:`;
-
-    if (ticket.status === "New" || ticket.status === "InProgress") {
-        statusActionsBox.innerHTML = `
-            <p class="detail-line">После исправления отправьте тикет на проверку тестировщику.</p>
-            <button class="button" id="btn-open-review" type="button">Отправить на ревью</button>
-        `;
-        document.getElementById("btn-open-review").addEventListener("click", () => {
-            reviewDialog.showModal();
-        });
-        return;
-    }
-
-    if (ticket.status === "OnReview") {
-        statusActionsBox.innerHTML = `
-            <p class="detail-line">Проверьте исправление и подтвердите закрытие или верните в работу.</p>
-            <div class="row-actions">
-                <button class="button" id="btn-verify-approve" type="button">Подтвердить</button>
-                <button class="button dark" id="btn-verify-reject" type="button">На доработку</button>
-            </div>
-        `;
-        document.getElementById("btn-verify-approve").addEventListener("click", () => verifyTicket(true));
-        document.getElementById("btn-verify-reject").addEventListener("click", () => verifyTicket(false));
-        return;
-    }
-
-    statusActionsBox.innerHTML = '<p class="detail-line">Тикет закрыт и больше не изменяется.</p>';
-}
-
-function renderTicket(ticket) {
-    currentTicket = ticket;
-
-    const statusLabel = STATUS_LABELS[ticket.status] || ticket.status;
-    ticketNumberEl.textContent = `#BUG-${ticket.ticketNumber}`;
-    ticketStatusEl.textContent = statusLabel;
-    ticketMetaEl.textContent = `Автор: ${ticket.authorName} · ${ticket.discoveryVersion}`;
-    ticketTitleEl.textContent = ticket.title;
-    windowTitleEl.textContent = `#BUG-${ticket.ticketNumber} — ${ticket.title}`;
-
-    const projectId = getQueryParam("projectId") || ticket.projectId;
-    backToRegistry.href = `SCREEN_TICKET_REGISTRY.html?projectId=${encodeURIComponent(projectId)}`;
-    navCurrentCard.href = `SCREEN_TICKET_CARD.html?ticketId=${encodeURIComponent(ticket.id)}&projectId=${encodeURIComponent(projectId)}`;
-
-    renderMultilineLines(stepsBox, ticket.reproductionSteps, "Шаги воспроизведения не указаны.");
-
-    attachmentsBox.innerHTML = (ticket.attachments || []).length > 0
-        ? ticket.attachments.map((file) => `<p class="detail-line">📎 ${escapeHtml(file)}</p>`).join("")
-        : '<p class="detail-line">Вложений нет.</p>';
-
-    historyBox.innerHTML = (ticket.history || []).length > 0
-        ? ticket.history.map((item) => `
-            <p class="detail-line">${escapeHtml(formatDateTime(item.timestamp))} · ${escapeHtml(item.performedByName)}: ${escapeHtml(item.eventDescription)}</p>
-        `).join("")
-        : '<p class="detail-line">История пока пуста.</p>';
-
-    const comments = ticket.comments || [];
-    commentsTitle.textContent = `ОБСУЖДЕНИЕ (${comments.length}):`;
-    commentsBox.innerHTML = comments.length > 0
-        ? comments.map((c) => {
-            const files = (c.attachments || []).length > 0
-                ? `<p class="detail-line">📎 ${c.attachments.map(escapeHtml).join(", ")}</p>`
-                : "";
-            return `
-                <p class="detail-line"><strong>${escapeHtml(c.authorName)}</strong> · ${escapeHtml(formatDateTime(c.createdAt))}</p>
-                <p class="detail-line">${escapeHtml(c.text)}</p>
-                ${files}
-            `;
-        }).join("")
-        : '<p class="detail-line">Комментариев пока нет.</p>';
-
-    assigneeBox.innerHTML = `<p class="detail-line">${escapeHtml(ticket.assigneeName || "Не назначен")}</p>`;
-    priorityBox.innerHTML = `<p class="detail-line">${escapeHtml(ticket.priority)}</p>`;
-    deadlineBox.innerHTML = `<p class="detail-line">${escapeHtml(formatDate(ticket.deadline))}</p>`;
-
-    renderStatusActions(ticket);
-}
-
-async function loadMembersForAssign(projectId) {
-    const members = (await apiRequest(`/projects/${encodeURIComponent(projectId)}/members`)) || [];
-    const options = members.map((m) =>
-        `<option value="${escapeHtml(m.userId)}">${escapeHtml(m.fullName)} (@${escapeHtml(m.username)})</option>`
+function attachmentLinks(files) {
+    return files.map(file =>
+        '<p class="detail-line">📎 <a href="/api/attachments/' + encodeURIComponent(file.id) +
+        '" data-attachment="' + escapeHtml(file.id) + '" data-filename="' + escapeHtml(file.fileName) + '">' +
+        escapeHtml(file.fileName) + '</a></p>'
     ).join("");
-    assignMemberSelect.innerHTML = `<option value="">Снять исполнителя (Новый)</option>${options}`;
-    if (currentTicket?.assigneeId) {
-        assignMemberSelect.value = currentTicket.assigneeId;
-    }
+}
+
+function cardLink(id, label) {
+    return '<p class="detail-line"><a href="SCREEN_TICKET_CARD.html?ticketId=' + encodeURIComponent(id) +
+        '&amp;projectId=' + encodeURIComponent(ticket.projectId) + '">' + escapeHtml(label) + '</a></p>';
+}
+
+function attemptDescription(attempt) {
+    return "Попытка " + attempt.attemptNo + " · " + RESOLUTION_LABELS[attempt.kind] +
+        (attempt.release ? " · релиз " + attempt.release : "");
+}
+
+function renderLinks() {
+    const links = ticket.submissions.map(attempt => {
+        let details = paragraphs([
+            attemptDescription(attempt),
+            ...[attempt.reason, attempt.decision?.remark, attempt.cancelReason].filter(Boolean)
+        ]);
+        if (attempt.changeUrl) {
+            details += '<p class="detail-line"><a href="' + escapeHtml(attempt.changeUrl) +
+                '" target="_blank" rel="noopener noreferrer">MR или коммит</a></p>';
+        }
+        if (attempt.selectedDuplicateId) {
+            details += cardLink(attempt.selectedDuplicateId, "Выбранный исходный тикет");
+        }
+        return details + attachmentLinks(attempt.files) + attachmentLinks(attempt.decision?.files || []);
+    }).join("");
+    get("ticket-links").innerHTML =
+        (ticket.canonicalOriginalId ? cardLink(ticket.canonicalOriginalId, "Канонический оригинал") : "") +
+        (links || paragraphs(["Ссылок пока нет."]));
+}
+
+function renderTicket() {
+    get("ticket-number").textContent = "#BUG-" + ticket.ticketNumber;
+    get("ticket-status").textContent = STATUS_LABELS[ticket.status] || ticket.status;
+    get("ticket-meta").textContent = "Автор: " + ticket.authorName + " · " + ticket.discoveryVersion;
+    get("ticket-title").textContent = ticket.title;
+    get("window-title").textContent = "#BUG-" + ticket.ticketNumber + " — " + ticket.title;
+
+    const projectQuery = "?projectId=" + encodeURIComponent(ticket.projectId);
+    get("back-to-registry").href = "SCREEN_TICKET_REGISTRY.html" + projectQuery;
+    get("nav-current-card").href = "SCREEN_TICKET_CARD.html" + projectQuery + "&ticketId=" + encodeURIComponent(ticket.id);
+
+    get("ticket-steps").innerHTML = paragraphs([
+        ...ticket.reproductionSteps.split(/\r?\n/).filter(Boolean),
+        "Фактический результат: " + ticket.actual,
+        "Ожидаемый результат: " + ticket.expected
+    ]);
+    get("ticket-attachments").innerHTML = attachmentLinks(ticket.files) || paragraphs(["Вложений нет."]);
+    get("ticket-history").innerHTML = paragraphs(ticket.history.map(entry =>
+        formatDateTime(entry.timestamp) + " · " + entry.performedByName + ": " + entry.eventDescription +
+        (entry.reason ? " · " + entry.reason : "")
+    )) || paragraphs(["История пока пуста."]);
+    renderLinks();
+
+    get("comments-title").textContent = "ОБСУЖДЕНИЕ (" + ticket.comments.length + "):";
+    get("ticket-comments").innerHTML = ticket.comments.map(comment =>
+        '<p class="detail-line"><strong>' + escapeHtml(comment.authorName) + '</strong> · ' +
+        escapeHtml(formatDateTime(comment.createdAt)) + '</p>' +
+        paragraphs([comment.text]) + attachmentLinks(comment.files)
+    ).join("") || paragraphs(["Комментариев пока нет."]);
+
+    get("ticket-assignee-box").innerHTML = paragraphs([ticket.assigneeName || "Не назначен"]);
+    get("ticket-priority-box").innerHTML = paragraphs([ticket.priority]);
+    get("ticket-deadline-box").innerHTML = paragraphs([formatDate(ticket.deadline)]);
+    renderActions();
 }
 
 async function loadTicket() {
-    const ticket = await apiRequest(`/tickets/${encodeURIComponent(currentTicketId)}`);
-    renderTicket(ticket);
-    await loadMembersForAssign(ticket.projectId);
+    const details = await apiRequest(ticketRoute());
+    members = await apiRequest("/projects/" + encodeURIComponent(details.projectId) + "/members");
+    ticket = details;
+    renderTicket();
 }
 
-async function verifyTicket(approved) {
-    let comment = "Проверено, исправлено";
-    if (!approved) {
-        const input = window.prompt("Укажите комментарий при возврате на доработку:", "Ошибка все еще воспроизводится");
-        if (input === null) {
-            return;
+async function refreshAfterChange(result, fallback) {
+    showBanner(result?.message || fallback);
+    try {
+        await loadTicket();
+    } catch (error) {
+        showBanner(error.message);
+    }
+}
+
+async function changeStatus(path, body, fallback) {
+    const result = await sendAction(ticketRoute() + path, "POST", { ...body, version: ticket.version });
+    await refreshAfterChange(result, fallback);
+}
+
+function addAction(id, label, action, secondary = false) {
+    const button = document.createElement("button");
+    button.id = id;
+    button.className = secondary ? "button dark" : "button";
+    button.type = "button";
+    button.textContent = label;
+    button.addEventListener("click", async () => {
+        if (actionPending) return;
+        actionPending = true;
+        button.disabled = true;
+        try {
+            await action();
+        } catch (error) {
+            showBanner(error.message);
+            if (error.status === 409) {
+                try {
+                    await loadTicket();
+                } catch (reloadError) {
+                    showBanner(error.message + " " + reloadError.message);
+                }
+            }
+        } finally {
+            button.disabled = false;
+            actionPending = false;
         }
-        comment = input.trim() || "Возвращено на доработку";
+    });
+    actionsBox.append(button);
+}
+
+function renderActions() {
+    const roles = members.find(member => member.userId === actor.id)?.roles || [];
+    const leader = roles.includes("Leader");
+    const tester = roles.includes("Tester");
+    const developer = roles.includes("Developer");
+    const assignee = developer && ticket.assigneeId === actor.id;
+    const open = ticket.status !== "Closed";
+    get("open-assign-dialog").hidden = !(tester || leader) || !["New", "InProgress"].includes(ticket.status);
+    get("open-priority-dialog").hidden = !open || !(tester || leader);
+    get("open-deadline-dialog").hidden = !open ||
+        !(leader || assignee && (!ticket.deadlineSetById || ticket.deadlineSetById === actor.id));
+
+    actionsBox.replaceChildren();
+    get("status-actions-title").textContent = "ДЕЙСТВИЯ ПО СТАТУСУ «" +
+        (STATUS_LABELS[ticket.status] || ticket.status).toUpperCase() + "»:";
+    if (ticket.status === "New" && !ticket.assigneeId && developer) {
+        addAction("btn-take-ticket", "Взять в работу", () => changeStatus("/take", {}, "Тикет в работе."));
+    }
+    if (ticket.status === "New" && assignee) {
+        addAction("btn-start-ticket", "Начать работу", () => changeStatus("/start", {}, "Тикет в работе."));
+    }
+    if (ticket.status === "InProgress" && assignee) {
+        addAction("btn-open-review", "Отправить на ревью", () => {
+            openTicketForm(reviewForm);
+            updateReviewFields();
+        });
     }
 
-    try {
-        const result = await apiRequest(`/tickets/${encodeURIComponent(currentTicketId)}/verify`, {
-            method: "POST",
-            body: JSON.stringify({ approved, comment })
-        });
-        showBanner(result?.message || "");
-        await loadTicket();
-    } catch (error) {
-        alert(error.message);
+    const attempt = ticket.submissions.find(item => item.id === ticket.pendingSubmissionId);
+    if (ticket.status === "OnReview" && attempt) {
+        actionsBox.innerHTML = paragraphs([attemptDescription(attempt)]);
+        if (tester && attempt.authorId !== actor.id) {
+            const decision = "/submissions/" + encodeURIComponent(attempt.id) + "/decision";
+            addAction("btn-verify-approve", "Подтвердить", () =>
+                changeStatus(decision, { approved: true }, "Результат принят."));
+            addAction("btn-verify-reject", "На доработку", () => {
+                rejectForm.dataset.attempt = attempt.id;
+                openTicketForm(rejectForm);
+            }, true);
+        }
+    }
+
+    if (!actionsBox.childElementCount) {
+        actionsBox.innerHTML = paragraphs([open ? "Нет доступных действий." : "Тикет закрыт."]);
     }
 }
 
-commentFilesInput.addEventListener("change", () => {
-    const names = Array.from(commentFilesInput.files || []).map((f) => f.name);
-    selectedFilesNote.textContent = names.length > 0
-        ? `Выбраны файлы: ${names.join(", ")}`
-        : "Имена выбранных файлов передаются строкой (без загрузки бинарников)";
-});
+function openTicketForm(form) {
+    form.reset();
+    showFormError(form);
+    form.dataset.version = ticket.version;
+    form.closest("dialog").showModal();
+}
 
-commentForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const text = commentTextInput.value.trim();
-    if (!text) {
-        return;
-    }
-
-    const attachments = Array.from(commentFilesInput.files || []).map((f) => f.name);
-    try {
-        await apiRequest(`/tickets/${encodeURIComponent(currentTicketId)}/comments`, {
-            method: "POST",
-            body: JSON.stringify({ text, attachments })
-        });
-        commentForm.reset();
-        selectedFilesNote.textContent = "Имена выбранных файлов передаются строкой (без загрузки бинарников)";
-        showBanner("Комментарий добавлен.");
+function bindTicketForm(form, path, method, buildPayload, message) {
+    bindCommandForm(form, async (data, send) => {
+        const payload = await buildPayload(data);
+        payload.version = Number(form.dataset.version);
+        const route = typeof path === "function" ? path() : path;
+        const result = await send(ticketRoute() + route, method, payload);
+        form.closest("dialog").close();
+        await refreshAfterChange(result, message);
+    }, async () => {
         await loadTicket();
-    } catch (error) {
-        alert(error.message);
-    }
+        form.dataset.version = ticket.version;
+    });
+}
+
+const assignDialog = get("assign-dialog");
+bindDialog(assignDialog, null, [get("close-assign-dialog"), get("cancel-assign-dialog")]);
+get("open-assign-dialog").addEventListener("click", () => {
+    const select = get("assign-member-select");
+    const available = members.filter(member => member.roles.includes("Developer") && member.userId !== ticket.assigneeId);
+    openTicketForm(assignForm);
+    select.replaceChildren(new Option("Выберите разработчика", ""), ...available.map(member =>
+        new Option(member.fullName + " (@" + member.username + ")", member.userId)));
 });
+bindTicketForm(assignForm, "/assign", "PATCH", data => ({
+    assigneeId: data.get("assigneeId"),
+    reason: data.get("reason").trim()
+}));
 
-assignForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const formData = new FormData(assignForm);
-    const assigneeId = formData.get("assigneeId")?.toString() || null;
-    const reason = formData.get("reason")?.toString().trim() || null;
-
-    try {
-        const result = await apiRequest(`/tickets/${encodeURIComponent(currentTicketId)}/assign`, {
-            method: "PATCH",
-            body: JSON.stringify({ assigneeId, reason })
-        });
-        assignForm.reset();
-        assignDialog.close();
-        showBanner(result?.message || "");
-        await loadTicket();
-    } catch (error) {
-        alert(error.message);
-    }
+bindDialog(get("priority-dialog"), null, [get("cancel-priority-dialog")]);
+get("open-priority-dialog").addEventListener("click", () => {
+    openTicketForm(priorityForm);
+    get("current-priority").value = ticket.priority;
+    priorityForm.elements.namedItem("priority").value = ticket.priority;
 });
+bindTicketForm(priorityForm, "/priority", "PATCH", data => ({
+    priority: data.get("priority"),
+    reason: data.get("reason").trim()
+}));
 
-reviewForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const formData = new FormData(reviewForm);
-    const payload = {
-        resolution: formData.get("resolution")?.toString(),
-        releaseVersion: null,
-        mergeRequestUrl: formData.get("mergeRequestUrl")?.toString().trim() || null,
-        originalTicketId: null,
-        justification: formData.get("justification")?.toString().trim() || null
+bindDialog(get("deadline-dialog"), null, [get("cancel-deadline-dialog")]);
+get("open-deadline-dialog").addEventListener("click", () => {
+    openTicketForm(deadlineForm);
+    get("current-deadline").value = formatDate(ticket.deadline);
+    deadlineForm.elements.namedItem("deadline").value = ticket.deadline || "";
+});
+bindTicketForm(deadlineForm, "/deadline", "PATCH", data => ({
+    deadline: data.get("deadline"),
+    reason: data.get("reason").trim() || null
+}));
+
+function updateReviewFields() {
+    const resolution = reviewForm.elements.namedItem("resolution").value;
+    const fixed = resolution === "Fixed";
+    const requirements = {
+        mergeRequestUrl: fixed,
+        releaseVersion: fixed,
+        originalTicketNumber: resolution === "Duplicate",
+        justification: !fixed
     };
+    for (const [name, required] of Object.entries(requirements)) {
+        const input = reviewForm.elements.namedItem(name);
+        input.disabled = !required;
+        input.required = required;
+    }
+}
 
+async function resolveDuplicate(number) {
+    const match = /^#?(?:BUG-)?([1-9]\d*)$/i.exec(number.trim());
+    if (!match) throw new Error("Укажите номер исходного тикета, например #BUG-101.");
+    const results = await apiRequest("/projects/" + encodeURIComponent(ticket.projectId) +
+        "/tickets?q=" + encodeURIComponent(match[1]));
+    const original = results.find(item => String(item.ticketNumber) === match[1] && item.id !== ticket.id);
+    if (!original) throw new Error("В этом проекте подходящий исходный тикет не найден.");
+    return original.id;
+}
+
+bindDialog(get("review-dialog"), null, [get("close-review-dialog"), get("cancel-review-dialog")]);
+reviewForm.elements.namedItem("resolution").addEventListener("change", updateReviewFields);
+bindTicketForm(reviewForm, "/submissions", "POST", async data => {
+    const resolution = data.get("resolution");
+    if (resolution === "Fixed") {
+        return { resolution, releaseVersion: data.get("releaseVersion").trim(), mergeRequestUrl: data.get("mergeRequestUrl").trim() };
+    }
+    const originalTicketId = resolution === "Duplicate" ? await resolveDuplicate(data.get("originalTicketNumber")) : null;
+    return { resolution, originalTicketId, justification: data.get("justification").trim() };
+}, "Результат отправлен на ревью.");
+
+rejectForm.elements.namedItem("attachments").accept = ATTACHMENT_ACCEPT;
+bindTicketForm(rejectForm, () => "/submissions/" + encodeURIComponent(rejectForm.dataset.attempt) + "/decision", "POST", async data => ({
+    approved: false,
+    comment: data.get("comment").trim(),
+    files: await encodeFiles(data.getAll("attachments"))
+}), "Результат возвращён на доработку.");
+
+commentFiles.accept = ATTACHMENT_ACCEPT;
+const fileNote = get("selected-files-note");
+const emptyFileNote = fileNote.textContent;
+commentFiles.addEventListener("change", () => {
+    const names = Array.from(commentFiles.files, file => file.name);
+    fileNote.textContent = names.length ? "Выбраны файлы: " + names.join(", ") : emptyFileNote;
+});
+bindCommandForm(commentForm, async (data, send) => {
+    await send(ticketRoute() + "/comments", "POST", {
+        text: data.get("text").trim(),
+        files: await encodeFiles(data.getAll("attachments"))
+    });
+    commentForm.reset();
+    fileNote.textContent = emptyFileNote;
+    await refreshAfterChange(null, "Комментарий добавлен.");
+});
+
+document.querySelector(".details-panel").addEventListener("click", async event => {
+    const link = event.target.closest("a[data-attachment]");
+    if (!link) return;
+    event.preventDefault();
     try {
-        const result = await apiRequest(`/tickets/${encodeURIComponent(currentTicketId)}/review`, {
-            method: "POST",
-            body: JSON.stringify(payload)
-        });
-        reviewForm.reset();
-        reviewDialog.close();
-        showBanner(result?.message || "");
-        await loadTicket();
+        await downloadAttachment(link.dataset.attachment, link.dataset.filename);
     } catch (error) {
-        alert(error.message);
+        showBanner(error.message);
     }
 });
 
 async function init() {
     try {
-        await Promise.all([loadCurrentUser(), loadTicket()]);
+        actor = await loadCurrentUser();
+        if (!ticketId) {
+            showBanner("Выберите тикет в реестре.");
+            return;
+        }
+        await loadTicket();
     } catch (error) {
-        showBanner(`Не удалось загрузить тикет: ${error.message}`);
+        showBanner("Не удалось загрузить тикет: " + error.message);
     }
 }
 

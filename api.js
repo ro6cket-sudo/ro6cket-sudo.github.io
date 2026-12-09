@@ -101,10 +101,10 @@ async function logout() {
     window.location.replace(AUTH_PAGE);
 }
 
-async function apiRequest(path, options = {}) {
-    const headers = { ...(options.headers || {}) };
-    if (options.body && !headers["Content-Type"]) {
-        headers["Content-Type"] = "application/json";
+async function apiRequest(path, { responseType, ...options } = {}) {
+    const headers = new Headers(options.headers);
+    if (options.body && !headers.has("Content-Type")) {
+        headers.set("Content-Type", "application/json");
     }
 
     const isAuthEndpoint =
@@ -134,7 +134,7 @@ async function apiRequest(path, options = {}) {
             }
         }
 
-        headers["Authorization"] = `Bearer ${session.token}`;
+        headers.set("Authorization", `Bearer ${session.token}`);
     }
 
     const response = await fetch(`/api${path}`, { ...options, headers });
@@ -153,15 +153,136 @@ async function apiRequest(path, options = {}) {
         return null;
     }
 
-    const text = await response.text();
-    const data = text ? JSON.parse(text) : null;
+    if (response.ok && responseType === "blob") {
+        return response.blob();
+    }
+
+    const data = await response.json().catch(() => null);
 
     if (!response.ok) {
-        const message = data?.title || data?.message || `Ошибка ${response.status}`;
-        throw new Error(message);
+        const fields = data?.errors || {};
+        const details = Object.values(fields).flat().filter(message => typeof message === "string");
+        const message = details.join(" ") || data?.detail || data?.title || data?.message || ("Ошибка " + response.status);
+        throw Object.assign(new Error(message), { status: response.status, fields });
     }
 
     return data;
+}
+
+function createCommandSender() {
+    let retry;
+    return async (path, method, data) => {
+        const body = data === undefined ? undefined : JSON.stringify(data);
+        if (!retry || retry.path !== path || retry.method !== method || retry.body !== body) {
+            retry = { path, method, body, key: crypto.randomUUID() };
+        }
+        const command = retry;
+        try {
+            const result = await apiRequest(path, { method, body, headers: { "Idempotency-Key": command.key } });
+            if (retry === command) retry = undefined;
+            return result;
+        } catch (error) {
+            if (retry === command && error.status >= 400 && error.status < 500) {
+                retry = undefined;
+            }
+            throw error;
+        }
+    };
+}
+
+function showFormError(form, error) {
+    let box = form.querySelector(".form-error");
+    if (!box && error) {
+        box = document.createElement("p");
+        box.className = "form-error";
+        box.setAttribute("role", "alert");
+        const actions = form.querySelector(".modal-actions, .comment-actions");
+        if (actions) {
+            actions.before(box);
+        } else {
+            form.prepend(box);
+        }
+    }
+    const fields = Object.keys(error?.fields || {}).map(name => name.split(".").pop().toLowerCase());
+    for (const field of form.querySelectorAll("[name]")) {
+        if (fields.includes(field.name.toLowerCase())) {
+            field.setAttribute("aria-invalid", "true");
+        } else {
+            field.removeAttribute("aria-invalid");
+        }
+    }
+    if (box) {
+        box.textContent = error?.message || "";
+        box.hidden = !error;
+    }
+}
+
+function bindCommandForm(form, submit, onConflict) {
+    const send = createCommandSender();
+    const dialog = form.closest("dialog");
+    let busy = false;
+    for (const control of form.querySelectorAll('button[value="cancel"]')) {
+        control.type = "button";
+        control.addEventListener("click", () => {
+            if (!busy) dialog?.close();
+        });
+    }
+    dialog?.addEventListener("cancel", event => {
+        if (busy) event.preventDefault();
+    });
+    dialog?.addEventListener("close", () => showFormError(form));
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+        if (busy) return;
+        busy = true;
+        form.setAttribute("aria-busy", "true");
+        const submitter = event.submitter || form.querySelector('[type="submit"]');
+        if (submitter) submitter.disabled = true;
+        showFormError(form);
+        try {
+            await submit(new FormData(form), send);
+        } catch (error) {
+            showFormError(form, error);
+            if (error.status === 409 && onConflict) {
+                try {
+                    await onConflict();
+                } catch (reloadError) {
+                    showFormError(form, new Error(error.message + " " + reloadError.message));
+                }
+            }
+        } finally {
+            if (submitter) submitter.disabled = false;
+            form.removeAttribute("aria-busy");
+            busy = false;
+        }
+    });
+}
+
+const ATTACHMENT_ACCEPT = ".txt,.log,.json,.png,.jpg,.jpeg,.webp";
+
+async function encodeFiles(files) {
+    const selected = Array.from(files || []).filter(file => file?.name);
+    if (selected.length > 10 || selected.some(file => file.size < 1 || file.size > 10 * 1024 * 1024)) {
+        throw new Error("Можно приложить до 10 файлов размером от 1 байта до 10 МиБ каждый.");
+    }
+    return Promise.all(selected.map(file => new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve({ fileName: file.name, content: reader.result.split(",", 2)[1] });
+        reader.onerror = () => reject(new Error("Не удалось прочитать файл «" + file.name + "»."));
+        reader.readAsDataURL(file);
+    })));
+}
+
+async function downloadAttachment(id, fileName) {
+    const blob = await apiRequest("/attachments/" + encodeURIComponent(id), { responseType: "blob" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = fileName;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function escapeHtml(value) {
@@ -176,6 +297,9 @@ function escapeHtml(value) {
 function formatDate(isoString) {
     if (!isoString) {
         return "Не задан";
+    }
+    if (/^\d{4}-\d{2}-\d{2}$/.test(isoString)) {
+        return isoString.split("-").reverse().join(".");
     }
     return new Date(isoString).toLocaleDateString("ru-RU");
 }
@@ -220,7 +344,9 @@ function bindDialog(dialog, openBtn, closeBtns) {
     }
     for (const btn of closeBtns) {
         if (btn) {
-            btn.addEventListener("click", () => dialog.close());
+            btn.addEventListener("click", () => {
+                if (!dialog.querySelector('form[aria-busy="true"]')) dialog.close();
+            });
         }
     }
 }

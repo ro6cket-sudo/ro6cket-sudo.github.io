@@ -31,7 +31,7 @@
 
         <nav class="navigation">
             <a class="nav-link current-page" id="nav-registry" href="SCREEN_TICKET_REGISTRY.html">[•] Список тикетов</a>
-            <a class="nav-link nav-link-inactive" href="SCREEN_PROJECT_SETTINGS.html">[ ] Настройки проекта</a>
+            <a class="nav-link nav-link-inactive" id="nav-settings-from-registry" href="SCREEN_PROJECT_SETTINGS.html">[ ] Настройки проекта</a>
             <a class="nav-link" href="SCREEN_PROJECTS_AND_INVITES.html">← К списку проектов</a>
         </nav>
 
@@ -43,7 +43,7 @@
     <main class="content">
         <header class="content-header">
             <h1 class="page-title" id="registry-title">Реестр тикетов проекта</h1>
-            <button class="button create-button" id="open-create-ticket" type="button">
+            <button class="button create-button" id="open-create-ticket" type="button" hidden>
                 + Создать тикет
             </button>
         </header>
@@ -97,7 +97,7 @@
                     </tr>
                     </tbody>
 
-                    <tbody class="tickets-empty">
+                    <tbody class="tickets-empty" hidden>
                     <tr>
                         <td colspan="7">В проекте пока нет тикетов. Тестировщик может создать первый: «+ Создать тикет».</td>
                     </tr>
@@ -124,7 +124,15 @@
         </label>
         <label class="modal-field">
             Шаги воспроизведения *
-            <textarea class="field" name="reproductionSteps" required placeholder="1. Открыть...&#10;2. Нажать...&#10;Фактический: ...&#10;Ожидаемый: ..."></textarea>
+            <textarea class="field" name="reproductionSteps" required placeholder="1. Открыть...&#10;2. Нажать..."></textarea>
+        </label>
+        <label class="modal-field">
+            Фактический результат *
+            <textarea class="field" name="actual" required></textarea>
+        </label>
+        <label class="modal-field">
+            Ожидаемый результат *
+            <textarea class="field" name="expected" required></textarea>
         </label>
         <div class="modal-row">
             <label class="modal-field">
@@ -143,14 +151,14 @@
         </div>
         <label class="modal-field">
             Версия обнаружения *
-            <input class="field" name="discoveryVersion" type="text" required value="v1.2.0">
+            <input class="field" name="discoveryVersion" type="text" required>
         </label>
         <label class="modal-field">
             Прикрепить логи / скриншоты:
             <input class="field" type="file" name="attachments" multiple aria-describedby="ticket-attachments-hint">
         </label>
         <small id="ticket-attachments-hint">
-            Перетащите дополнительные файлы...
+            До 10 файлов по 10 МиБ. Форматы TXT, LOG, JSON, PNG, JPEG и WebP.
         </small>
         <p class="form-error" id="create-ticket-error" hidden>
             (!) Обязательное поле

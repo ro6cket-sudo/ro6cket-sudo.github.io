@@ -2,10 +2,11 @@ const invitationsSection = document.getElementById("invitations-section");
 const invitationsTitle = document.getElementById("invitations-title");
 const invitationsList = document.getElementById("invitations-list");
 const projectsList = document.getElementById("projects-list");
+const emptyProjects = document.getElementById("projects-empty");
 
 const createDialog = document.getElementById("create-project-dialog");
 const createForm = document.getElementById("create-project-form");
-const createError = document.getElementById("create-project-error");
+const respondToInvite = createCommandSender();
 
 bindDialog(
     createDialog,
@@ -52,8 +53,9 @@ function renderInvites(invites) {
 }
 
 function renderProjects(projects) {
+    emptyProjects.hidden = projects.length > 0;
     if (projects.length === 0) {
-        projectsList.innerHTML = '<p class="response-status">У вас пока нет активных проектов.</p>';
+        projectsList.replaceChildren();
         return;
     }
 
@@ -100,43 +102,32 @@ invitationsList.addEventListener("click", async (event) => {
         return;
     }
 
-    button.disabled = true;
+    const buttons = card.querySelectorAll("button");
+    buttons.forEach(control => control.disabled = true);
     try {
         const action = button.dataset.action === "accept" ? "accept" : "decline";
-        await apiRequest(`/invites/${encodeURIComponent(inviteId)}/${action}`, { method: "POST" });
+        await respondToInvite("/invites/" + encodeURIComponent(inviteId) + "/" + action, "POST");
         await refreshDashboard();
     } catch (error) {
         alert(error.message);
-        button.disabled = false;
+    } finally {
+        buttons.forEach(control => control.disabled = false);
     }
 });
 
-createForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    createError.hidden = true;
-
-    const formData = new FormData(createForm);
+bindCommandForm(createForm, async (formData, send) => {
     const roles = formData.getAll("roles");
-    const payload = {
+    if (!roles.length) throw new Error("Выберите минимум одну функциональную роль.");
+    await send("/projects", "POST", {
         name: formData.get("name")?.toString().trim(),
         description: formData.get("description")?.toString().trim() || null,
         softwareVersion: formData.get("softwareVersion")?.toString().trim(),
         gitRemoteUrl: formData.get("gitRemoteUrl")?.toString().trim(),
-        creatorRoles: roles.length > 0 ? roles : ["Leader"]
-    };
-
-    try {
-        await apiRequest("/projects", {
-            method: "POST",
-            body: JSON.stringify(payload)
-        });
-        createForm.reset();
-        createDialog.close();
-        await refreshDashboard();
-    } catch (error) {
-        createError.textContent = error.message;
-        createError.hidden = false;
-    }
+        creatorRoles: roles
+    });
+    createForm.reset();
+    createDialog.close();
+    await init();
 });
 
 async function init() {

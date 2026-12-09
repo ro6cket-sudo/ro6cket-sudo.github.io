@@ -44,7 +44,7 @@
     <main class="content">
         <header class="content-header">
             <h1 class="page-title" id="settings-title">Настройки проекта</h1>
-            <button class="button create-button" type="button" commandfor="invite-member-dialog" command="show-modal">+ Пригласить участника</button>
+            <button class="button create-button" type="button" id="invite-member-btn" hidden>+ Пригласить участника</button>
         </header>
 
         <div class="project-params" id="project-params">
@@ -55,6 +55,8 @@
             <span class="params-value" id="project-description">Описание: —</span>
             <button class="button dark" id="edit-project-btn" type="button" hidden>Изменить</button>
         </div>
+
+        <p class="response-status" id="project-admin-status" role="status" hidden></p>
 
         <div class="settings-table-panel">
             <table class="settings-table members-table">
@@ -68,76 +70,13 @@
                     <th scope="col">Действия</th>
                 </tr>
                 </thead>
-                <tbody>
-                <tr>
-                    <td>01</td>
-                    <td>
-                        <strong>@dmitry_lead (Дмитрий Л.) — вы</strong>
-                        <small>Руководитель, Разработчик</small>
-                    </td>
-                    <td><span class="member-status">Активен</span></td>
-                    <td>1 в работе</td>
-                    <td>01.09.2026</td>
-                    <td>
-                        <button class="button transfer-button" type="button" commandfor="transfer-ownership-dialog" command="show-modal">Передать руководство</button>
-                        <button class="button dark" type="button" commandfor="edit-own-roles-dialog" command="show-modal">Изменить свои роли</button>
-                    </td>
-                </tr>
-                <tr>
-                    <td>02</td>
-                    <td>
-                        <strong>@alex_dev (Алексей С.)</strong>
-                        <small>Разработчик</small>
-                    </td>
-                    <td><span class="member-status">Активен</span></td>
-                    <td>2 в работе</td>
-                    <td>05.09.2026</td>
-                    <td>
-                        <div class="actions">
-                            <button class="button dark" type="button" commandfor="edit-member-roles-dialog" command="show-modal">Изменить роли</button>
-                            <button class="button dark" type="button" commandfor="remove-member-dialog" command="show-modal">Исключить</button>
-                        </div>
-                    </td>
-                </tr>
-                <tr>
-                    <td>03</td>
-                    <td>
-                        <strong>@tester_olga (Ольга Т.)</strong>
-                        <small>Тестировщик</small>
-                    </td>
-                    <td><span class="member-status">Активен</span></td>
-                    <td>—</td>
-                    <td>05.09.2026</td>
-                    <td>
-                        <div class="actions">
-                            <button class="button dark" type="button">Изменить роли</button>
-                            <button class="button dark" type="button">Исключить</button>
-                        </div>
-                    </td>
-                </tr>
-                <tr>
-                    <td>04</td>
-                    <td>
-                        <strong>@elena_dev (Елена М.)</strong>
-                        <small>Разработчик</small>
-                    </td>
-                    <td><span class="member-status">Активен</span></td>
-                    <td>1 в работе</td>
-                    <td>10.09.2026</td>
-                    <td>
-                        <div class="actions">
-                            <button class="button dark" type="button">Изменить роли</button>
-                            <button class="button dark" type="button">Исключить</button>
-                        </div>
-                    </td>
-                </tr>
-                </tbody>
+                <tbody id="project-members"></tbody>
             </table>
 
-            <p class="settings-table-footer">4 участника</p>
+            <p class="settings-table-footer" id="members-count"></p>
         </div>
 
-        <div class="settings-table-panel">
+        <div class="settings-table-panel" id="invite-settings" hidden>
             <table class="settings-table invites-table">
                 <thead>
                 <tr>
@@ -149,31 +88,16 @@
                     <th scope="col">Действия</th>
                 </tr>
                 </thead>
-                <tbody>
-                <tr>
-                    <td>01</td>
-                    <td>
-                        <strong>olga.new@edu.ru</strong>
-                        <small>Пригласил @dmitry_lead 17.10.2026</small>
-                    </td>
-                    <td><span class="member-status">Ожидает</span></td>
-                    <td>Тестировщик</td>
-                    <td>до 24.10.2026</td>
-                    <td><button class="button dark" type="button" commandfor="revoke-invite-dialog" command="show-modal">Отозвать</button></td>
-                </tr>
-                </tbody>
+                <tbody id="project-invites"></tbody>
             </table>
 
-            <p class="settings-table-footer">
-                1 активное приглашение (принятые и отозванные не показываются)
-            </p>
+            <p class="settings-table-footer" id="invites-count"></p>
         </div>
 
-        <section class="project-danger">
+        <section class="project-danger" id="project-danger" hidden>
             <h2>Опасная зона:</h2>
             <p>Удаление проекта и всех тикетов необратимо</p>
-            <button type="button" class="button dark" commandfor="delete-project-dialog"
-                    command="show-modal">Удалить проект</button>
+            <button type="button" class="button dark" id="delete-project-btn">Удалить проект</button>
         </section>
 
     </main>
@@ -184,17 +108,14 @@
 
     <h3 id="remove-member-title">Исключение участника</h3>
 
-    <p id="remove-member-question">
-        Исключить @alex_dev из проекта? Его открытые тикеты:
-    </p>
+    <p id="remove-member-question"></p>
+    <div id="remove-member-tickets" data-composition-preview hidden aria-live="polite"></div>
 
-    <p id="remove-member-tickets">
-        #BUG-104, #BUG-103 — станут «Не назначен»
-    </p>
-
-    <form method="dialog" class="modal-actions">
-        <button class="button dark" value="cancel" autofocus>Отмена</button>
-        <button class="button" value="confirm">Исключить</button>
+    <form method="dialog" class="modal-form">
+        <div class="modal-actions">
+            <button class="button dark" value="cancel" autofocus>Отмена</button>
+            <button class="button" type="submit" value="confirm">Исключить</button>
+        </div>
     </form>
 </dialog>
 
@@ -254,9 +175,7 @@
             <p id="revoke-invite-question">
                 Отозвать приглашение? Ссылка из письма перестанет работать.
             </p>
-            <p class="field" id="revoke-invite-details">
-                olga.new@edu.ru — Тестировщик, действует до 24.10.2026
-            </p>
+            <p class="field" id="revoke-invite-details"></p>
         </div>
 
         <div class="modal-actions">
@@ -276,8 +195,7 @@
     <form class="modal-form" method="dialog">
         <label class="modal-field">
             Участник
-            <input class="field" type="text"
-                   value="@alex_dev (Алексей С.)" readonly>
+            <input class="field" type="text" name="memberDisplay" readonly>
         </label>
 
         <fieldset class="modal-field"
@@ -298,9 +216,8 @@
             </div>
         </fieldset>
 
-        <p class="form-error" id="edit-member-roles-error" role="alert" hidden>
-            (!) Выберите минимум одну функциональную роль (D11)
-        </p>
+        <div data-composition-preview hidden aria-live="polite"></div>
+        <p class="form-error" id="edit-member-roles-error" role="alert" hidden></p>
 
         <div class="modal-actions">
             <button class="button dark" type="submit"
@@ -319,11 +236,7 @@
     <form class="modal-form" method="dialog">
         <label class="modal-field">
             Новый руководитель * (из участников проекта)
-            <select class="field" name="newLeader" required>
-                <option value="alex_dev" selected>Алексей Смирнов (@alex_dev)</option>
-                <option value="tester_olga">@tester_olga (Ольга Т.)</option>
-                <option value="elena_dev">@elena_dev (Елена М.)</option>
-            </select>
+            <select class="field" name="newLeader" required></select>
         </label>
 
         <label class="modal-field">
@@ -347,9 +260,9 @@
 
     <form class="modal-form" method="dialog">
         <label class="modal-field">
-            Введите «StudentTracker» для подтверждения *
+            <span id="delete-confirm-label"></span>
             <input class="field" type="text" name="projectNameConfirmation"
-                   pattern="StudentTracker" required autocomplete="off">
+                   required autocomplete="off">
         </label>
 
         <div class="modal-actions">
@@ -369,8 +282,7 @@
     <form class="modal-form" method="dialog">
         <label class="modal-field">
             Участник
-            <input class="field" type="text"
-                   value="@dmitry_lead (Дмитрий Л.)" readonly>
+            <input class="field" type="text" name="memberDisplay" readonly>
         </label>
 
         <fieldset class="modal-field"
@@ -391,9 +303,8 @@
             </div>
         </fieldset>
 
-        <p class="form-error" id="edit-own-roles-error" role="alert" hidden>
-            (!) Выберите минимум одну функциональную роль (D11)
-        </p>
+        <div data-composition-preview hidden aria-live="polite"></div>
+        <p class="form-error" id="edit-own-roles-error" role="alert" hidden></p>
 
         <div class="modal-actions">
             <button class="button dark" type="submit"

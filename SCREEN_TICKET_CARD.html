@@ -74,11 +74,11 @@
                 </section>
                 <form class="comment-form" id="comment-form">
                     <label class="detail-label">НОВЫЙ КОММЕНТАРИЙ:
-                        <textarea class="field comment-input" id="comment-text" required placeholder="Введите текст комментария… Для упоминания — @имя"></textarea>
+                        <textarea class="field comment-input" id="comment-text" name="text" required placeholder="Введите текст комментария… Для упоминания — @имя"></textarea>
                     </label>
-                    <small class="file-note" id="selected-files-note">Имена выбранных файлов передаются строкой (без загрузки бинарников)</small>
+                    <small class="file-note" id="selected-files-note">До 10 файлов по 10 МиБ.</small>
                     <div class="comment-actions">
-                        <label class="button dark file-button">📎 Файл<input class="file-input" id="comment-files" type="file" multiple hidden>
+                        <label class="button dark file-button">📎 Файл<input class="file-input" id="comment-files" name="attachments" type="file" multiple hidden>
                         </label>
                         <button class="button row-button" type="submit">Отправить</button>
                     </div>
@@ -92,21 +92,21 @@
                     <div class="detail-box" id="ticket-assignee-box">
                         <p class="detail-line">Не назначен</p>
                     </div>
-                    <button class="button dark" id="open-assign-dialog" type="button">Изменить</button>
+                    <button class="button dark" id="open-assign-dialog" type="button" hidden>Изменить</button>
                 </section>
                 <section class="detail-block priority">
                     <h2 class="detail-label">ПРИОРИТЕТ:</h2>
                     <div class="detail-box" id="ticket-priority-box">
                         <p class="detail-line">—</p>
                     </div>
-                    <button class="button dark" type="button" disabled title="Редактирование приоритета пока не поддерживается API">Изменить</button>
+                    <button class="button dark" id="open-priority-dialog" type="button" hidden>Изменить</button>
                 </section>
                 <section class="detail-block deadline">
                     <h2 class="detail-label">ДЕДЛАЙН:</h2>
                     <div class="detail-box" id="ticket-deadline-box">
                         <p class="detail-line">Не задан</p>
                     </div>
-                    <button class="button dark" id="open-deadline-dialog" type="button" title="Редактирование дедлайна пока не поддерживается API">Изменить</button>
+                    <button class="button dark" id="open-deadline-dialog" type="button" hidden>Изменить</button>
                 </section>
                 <section class="detail-block status-actions">
                     <h2 class="detail-label" id="status-actions-title">ДЕЙСТВИЯ ПО СТАТУСУ:</h2>
@@ -125,13 +125,13 @@
     <form class="modal-form" id="assign-form">
         <label class="modal-field">
             Разработчик * (участники с ролью «Разработчик»)
-            <select class="field" name="assigneeId" id="assign-member-select">
+            <select class="field" name="assigneeId" id="assign-member-select" required>
                 <option value="">Снять исполнителя (Новый)</option>
             </select>
         </label>
         <label class="modal-field">
             Основание *
-            <input class="field" name="reason" type="text" placeholder="Специалист по формам">
+            <input class="field" name="reason" type="text" placeholder="Специалист по формам" required>
         </label>
         <div class="modal-actions">
             <button class="button dark" id="cancel-assign-dialog" type="button">Отмена</button>
@@ -148,7 +148,7 @@
     <form class="modal-form" id="priority-form">
         <label class="modal-field">
             Основание изменения *
-            <input class="field" name="reason" type="text">
+            <input class="field" name="reason" type="text" required>
         </label>
 
         <div class="modal-row">
@@ -169,8 +169,8 @@
         </div>
 
         <div class="modal-actions">
-            <button class="button dark" type="button">Отмена</button>
-            <button class="button" type="button">Сохранить</button>
+            <button class="button dark" type="button" id="cancel-priority-dialog">Отмена</button>
+            <button class="button" type="submit">Сохранить</button>
         </div>
     </form>
 </dialog>
@@ -202,7 +202,7 @@
 
         <div class="modal-actions">
             <button class="button dark" id="cancel-deadline-dialog" type="button">Отмена</button>
-            <button class="button" type="submit" disabled>Сохранить</button>
+            <button class="button" type="submit">Сохранить</button>
         </div>
     </form>
 </dialog>
@@ -221,7 +221,7 @@
         <label class="modal-field review-original" id="review-original-ticket-field">
             Исходный тикет *
             <input class="field" type="text" name="originalTicketNumber"
-                   placeholder="#BUG-101 (конечный исходный тикет)">
+                   placeholder="#BUG-101">
         </label>
         <label class="modal-field review-reason" id="review-justification-field">
             <span class="reason-label">Обоснование *</span>
@@ -261,8 +261,7 @@
     <form class="modal-form" method="dialog">
         <label class="modal-field">
             Описание замечаний *
-            <input class="field" type="text" name="comment" required
-                   value="На пробельных символах крах сохраняется">
+            <input class="field" type="text" name="comment" required>
         </label>
 
         <div class="modal-row">
