@@ -18,6 +18,13 @@ const RESOLUTION_LABELS = {
     CannotReproduce: "Не воспроизводится"
 };
 
+const SUBMISSION_STATE_LABELS = {
+    Pending: "Ожидает ревью",
+    Accepted: "Принята",
+    Returned: "Возвращена на доработку",
+    Cancelled: "Отменена"
+};
+
 let actor;
 let ticket;
 let members = [];
@@ -49,25 +56,62 @@ function cardLink(id, label) {
         '&amp;projectId=' + encodeURIComponent(ticket.projectId) + '">' + escapeHtml(label) + '</a></p>';
 }
 
+function memberName(userId) {
+    if (!userId) return "Участник";
+    const found = members.find(member => member.userId === userId);
+    return found ? `${found.fullName} (@${found.username})` : "Участник";
+}
+
 function attemptDescription(attempt) {
-    return "Попытка " + attempt.attemptNo + " · " + RESOLUTION_LABELS[attempt.kind] +
+    return "Попытка " + attempt.attemptNo + " · " + (RESOLUTION_LABELS[attempt.kind] || attempt.kind) +
         (attempt.release ? " · релиз " + attempt.release : "");
 }
 
+function renderSubmissions() {
+    const submissions = [...(ticket.submissions || [])].sort((a, b) => a.attemptNo - b.attemptNo);
+    get("submissions-title").textContent = `ПОПЫТКИ И РЕШЕНИЯ (${submissions.length}):`;
+    if (!submissions.length) {
+        get("ticket-submissions").innerHTML = paragraphs(["Отправок на ревью пока нет."]);
+        return;
+    }
+
+    get("ticket-submissions").innerHTML = submissions.map(attempt => {
+        const stateLabel = SUBMISSION_STATE_LABELS[attempt.state] || attempt.state;
+        const header = `<div class="submission-header">
+            <strong>${escapeHtml(attemptDescription(attempt))}</strong>
+            <span class="badge">${escapeHtml(stateLabel)}</span>
+        </div>`;
+        const meta = `<p class="detail-line"><small>${escapeHtml(memberName(attempt.authorId))} · ${escapeHtml(formatDateTime(attempt.submittedAt))}</small></p>`;
+        const reason = attempt.reason ? paragraphs([attempt.reason]) : "";
+        const mr = attempt.changeUrl
+            ? `<p class="detail-line"><a href="${escapeHtml(attempt.changeUrl)}" target="_blank" rel="noopener noreferrer">MR / коммит</a></p>`
+            : "";
+        const dup = attempt.selectedDuplicateId ? cardLink(attempt.selectedDuplicateId, "Выбранный исходный тикет") : "";
+        const cancel = attempt.cancelReason ? paragraphs([`Отменена: ${attempt.cancelReason}`]) : "";
+        const files = attachmentLinks(attempt.files || []);
+        let decisionHtml = "";
+        if (attempt.decision) {
+            const verdict = attempt.decision.accepted ? "Принято" : "Возвращено на доработку";
+            decisionHtml = `<div class="submission-decision">
+                <p class="detail-line"><strong>${escapeHtml(verdict)}</strong> · ${escapeHtml(memberName(attempt.decision.reviewerId))} · ${escapeHtml(formatDateTime(attempt.decision.decidedAt))}</p>
+                ${attempt.decision.remark ? paragraphs([attempt.decision.remark]) : ""}
+                ${attachmentLinks(attempt.decision.files || [])}
+            </div>`;
+        }
+        return `<article class="submission-item">${header}${meta}${reason}${mr}${dup}${cancel}${files}${decisionHtml}</article>`;
+    }).join("");
+}
+
 function renderLinks() {
-    const links = ticket.submissions.map(attempt => {
-        let details = paragraphs([
-            attemptDescription(attempt),
-            ...[attempt.reason, attempt.decision?.remark, attempt.cancelReason].filter(Boolean)
-        ]);
+    const links = (ticket.submissions || []).map(attempt => {
+        let details = "";
         if (attempt.changeUrl) {
-            details += '<p class="detail-line"><a href="' + escapeHtml(attempt.changeUrl) +
-                '" target="_blank" rel="noopener noreferrer">MR или коммит</a></p>';
+            details += `<p class="detail-line">Попытка ${escapeHtml(attempt.attemptNo)}: <a href="${escapeHtml(attempt.changeUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(attempt.changeUrl)}</a></p>`;
         }
         if (attempt.selectedDuplicateId) {
-            details += cardLink(attempt.selectedDuplicateId, "Выбранный исходный тикет");
+            details += cardLink(attempt.selectedDuplicateId, `Попытка ${attempt.attemptNo}: выбранный исходный тикет`);
         }
-        return details + attachmentLinks(attempt.files) + attachmentLinks(attempt.decision?.files || []);
+        return details;
     }).join("");
     get("ticket-links").innerHTML =
         (ticket.canonicalOriginalId ? cardLink(ticket.canonicalOriginalId, "Канонический оригинал") : "") +
@@ -95,6 +139,7 @@ function renderTicket() {
         formatDateTime(entry.timestamp) + " · " + entry.performedByName + ": " + entry.eventDescription +
         (entry.reason ? " · " + entry.reason : "")
     )) || paragraphs(["История пока пуста."]);
+    renderSubmissions();
     renderLinks();
 
     get("comments-title").textContent = "ОБСУЖДЕНИЕ (" + ticket.comments.length + "):";
@@ -172,6 +217,61 @@ function renderActions() {
     get("open-deadline-dialog").hidden = !open ||
         !(leader || assignee && (!ticket.deadlineSetById || ticket.deadlineSetById === actor.id));
 
+    const noticeBox = get("ticket-state-notice");
+    const notices = [];
+    let isWarningNotice = false;
+
+    const attempt = ticket.submissions.find(item => item.id === ticket.pendingSubmissionId);
+    if (ticket.status === "OnReview" && attempt) {
+        if (attempt.authorId === actor.id) {
+            notices.push(paragraphs(["Это ваша отправка — ожидает проверки другим тестировщиком."]));
+        }
+        const otherTesters = members.filter(m => m.roles.includes("Tester") && m.userId !== attempt.authorId);
+        if (otherTesters.length === 0) {
+            isWarningNotice = true;
+            notices.push(paragraphs(["На ревью не осталось тестировщика: назначьте роль «Тестировщик» другому участнику."]));
+        }
+    }
+
+    if (ticket.status === "InProgress") {
+        const returned = [...ticket.submissions].reverse().find(s => s.state === "Returned");
+        if (returned) {
+            isWarningNotice = true;
+            notices.push(paragraphs([
+                "Возвращён на доработку" + (returned.decision?.remark ? ": " + returned.decision.remark : ".")
+            ]));
+        }
+    }
+
+    if (ticket.status === "New" && !ticket.assigneeId) {
+        const lastAssignEvent = [...ticket.history].reverse().find(h =>
+            h.action === "Назначен исполнитель" || h.action === "Снято назначение после изменения состава");
+        if (lastAssignEvent?.action === "Снято назначение после изменения состава") {
+            isWarningNotice = true;
+            notices.push(paragraphs(["Назначение снято после изменения состава команды."]));
+        }
+    }
+
+    if (ticket.status === "Closed") {
+        const accepted = ticket.submissions.find(s => s.id === ticket.acceptedSubmissionId || s.state === "Accepted");
+        if (accepted) {
+            if (accepted.kind === "Fixed") {
+                notices.push(paragraphs(["Причина закрытия: Исправлен" + (accepted.release ? " · релиз " + accepted.release : "")]));
+            } else if (accepted.kind === "NotABug") {
+                notices.push(paragraphs(["Причина закрытия: Не баг" + (accepted.reason ? " · " + accepted.reason : "")]));
+            } else if (accepted.kind === "Duplicate") {
+                const origId = ticket.canonicalOriginalId || accepted.selectedDuplicateId;
+                notices.push(paragraphs(["Причина закрытия: Дубликат"]) + (origId ? cardLink(origId, "Открыть исходный тикет") : ""));
+            } else if (accepted.kind === "CannotReproduce") {
+                notices.push(paragraphs(["Причина закрытия: Не воспроизводится" + (accepted.reason ? " · " + accepted.reason : "")]));
+            }
+        }
+    }
+
+    noticeBox.innerHTML = notices.join("");
+    noticeBox.hidden = notices.length === 0;
+    noticeBox.classList.toggle("state-notice-warn", isWarningNotice);
+
     actionsBox.replaceChildren();
     get("status-actions-title").textContent = "ДЕЙСТВИЯ ПО СТАТУСУ «" +
         (STATUS_LABELS[ticket.status] || ticket.status).toUpperCase() + "»:";
@@ -188,7 +288,6 @@ function renderActions() {
         });
     }
 
-    const attempt = ticket.submissions.find(item => item.id === ticket.pendingSubmissionId);
     if (ticket.status === "OnReview" && attempt) {
         actionsBox.innerHTML = paragraphs([attemptDescription(attempt)]);
         if (tester && attempt.authorId !== actor.id) {
@@ -203,7 +302,8 @@ function renderActions() {
     }
 
     if (!actionsBox.childElementCount) {
-        actionsBox.innerHTML = paragraphs([open ? "Нет доступных действий." : "Тикет закрыт."]);
+        const fallback = !open ? "Тикет закрыт." : (attempt?.authorId === actor.id ? "Это ваша отправка." : "Нет доступных действий.");
+        actionsBox.innerHTML = paragraphs([fallback]);
     }
 }
 

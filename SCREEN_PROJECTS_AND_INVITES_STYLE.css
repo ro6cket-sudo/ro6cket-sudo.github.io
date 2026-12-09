@@ -830,3 +830,43 @@ body:has(.main) .modal-dialog {
         grid-template-columns: 1fr;
     }
 }
+
+.submission-item {
+    display: grid;
+    gap: 4px;
+    padding: 8px 0;
+    border-top: 1px solid #2a2a2a;
+}
+
+.submission-item:first-child {
+    padding-top: 0;
+    border-top: 0;
+}
+
+.submission-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+}
+
+.submission-decision {
+    margin-top: 4px;
+    padding: 6px 8px;
+    border-left: 2px solid #555555;
+    background: #181818;
+}
+
+.state-notice {
+    margin-bottom: 6px;
+    border-color: #4a4a4a;
+    background: #1a1a1a;
+    color: #e5e5e5;
+}
+
+.state-notice-warn {
+    border-color: #8a5a30;
+    background: #221912;
+    color: #ffd5a8;
+}
