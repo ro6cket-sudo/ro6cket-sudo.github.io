@@ -44,7 +44,7 @@
     <main class="content">
         <header class="content-header">
             <h1 class="page-title" id="settings-title">Настройки проекта</h1>
-            <button class="button create-button" type="button">+ Пригласить участника</button>
+            <button class="button create-button" type="button" commandfor="invite-member-dialog" command="show-modal">+ Пригласить участника</button>
         </header>
 
         <div class="project-params" id="project-params">
@@ -79,7 +79,8 @@
                     <td>1 в работе</td>
                     <td>01.09.2026</td>
                     <td>
-                        <button class="button transfer-button" type="button">Передать руководство</button>
+                        <button class="button transfer-button" type="button" commandfor="transfer-ownership-dialog" command="show-modal">Передать руководство</button>
+                        <button class="button dark" type="button" commandfor="edit-own-roles-dialog" command="show-modal">Изменить свои роли</button>
                     </td>
                 </tr>
                 <tr>
@@ -93,8 +94,8 @@
                     <td>05.09.2026</td>
                     <td>
                         <div class="actions">
-                            <button class="button dark" type="button">Изменить роли</button>
-                            <button class="button dark" type="button">Исключить</button>
+                            <button class="button dark" type="button" commandfor="edit-member-roles-dialog" command="show-modal">Изменить роли</button>
+                            <button class="button dark" type="button" commandfor="remove-member-dialog" command="show-modal">Исключить</button>
                         </div>
                     </td>
                 </tr>
@@ -158,7 +159,7 @@
                     <td><span class="member-status">Ожидает</span></td>
                     <td>Тестировщик</td>
                     <td>до 24.10.2026</td>
-                    <td><button class="button dark" type="button">Отозвать</button></td>
+                    <td><button class="button dark" type="button" commandfor="revoke-invite-dialog" command="show-modal">Отозвать</button></td>
                 </tr>
                 </tbody>
             </table>
@@ -167,6 +168,13 @@
                 1 активное приглашение (принятые и отозванные не показываются)
             </p>
         </div>
+
+        <section class="project-danger">
+            <h2>Опасная зона:</h2>
+            <p>Удаление проекта и всех тикетов необратимо</p>
+            <button type="button" class="button dark" commandfor="delete-project-dialog"
+                    command="show-modal">Удалить проект</button>
+        </section>
 
     </main>
 </div>
@@ -192,38 +200,37 @@
 
 <dialog class="modal-dialog" id="invite-member-dialog">
     <div class="modal-header">
-        <h3 id="invite-member-title">Пригласить участника</h3>
+        <h3 id="invite-member-title">Приглашение участника</h3>
     </div>
 
     <form class="modal-form" method="dialog">
         <label class="modal-field">
-            Электронная почта участника *
-            <input class="field" type="email" name="email"
+            Email или никнейм пользователя *
+            <input class="field" type="text" name="recipient"
                    placeholder="olga.new@edu.ru" required>
         </label>
 
         <div class="modal-row">
             <fieldset class="modal-field">
-                <legend>Роли в проекте</legend>
-
-                <label>
-                    <input type="checkbox" name="roles" value="Developer">
-                    Разработчик
-                </label>
-
-                <label>
-                    <input type="checkbox" name="roles" value="Tester">
-                    Тестировщик
-                </label>
+                <legend>Роли * (минимум одна)</legend>
+                <div class="modal-checkboxes">
+                    <label>
+                        <input type="checkbox" name="roles"
+                               value="Developer" checked>
+                        Разработчик
+                    </label>
+                    <label>
+                        <input type="checkbox" name="roles"
+                               value="Tester" checked>
+                        Тестировщик
+                    </label>
+                </div>
             </fieldset>
-
-            <p class="form-error" id="edit-member-roles-error" role="alert" hidden>
-                Выберите хотя бы одну роль.
-            </p>
 
             <label class="modal-field">
                 Срок действия приглашения
-                <input class="field" type="text" value="7 дней" readonly>
+                <input class="field" type="text"
+                       value="7 дней · фиксированный срок" readonly>
             </label>
         </div>
 
@@ -231,7 +238,7 @@
             <button class="button dark" type="submit"
                     value="cancel" formnovalidate>Отмена</button>
             <button class="button" type="submit"
-                    value="invite">Пригласить</button>
+                    value="send">Отправить</button>
         </div>
     </form>
 </dialog>
@@ -245,10 +252,10 @@
     <form class="modal-form" method="dialog">
         <div class="modal-field">
             <p id="revoke-invite-question">
-                Отозвать приглашение для olga.new@edu.ru?
+                Отозвать приглашение? Ссылка из письма перестанет работать.
             </p>
             <p class="field" id="revoke-invite-details">
-                Тестировщик · Действует до 24.10.2026
+                olga.new@edu.ru — Тестировщик, действует до 24.10.2026
             </p>
         </div>
 
@@ -261,6 +268,49 @@
     </form>
 </dialog>
 
+<dialog class="modal-dialog" id="edit-member-roles-dialog">
+    <div class="modal-header">
+        <h3 id="edit-member-roles-title">Изменение ролей участника</h3>
+    </div>
+
+    <form class="modal-form" method="dialog">
+        <label class="modal-field">
+            Участник
+            <input class="field" type="text"
+                   value="@alex_dev (Алексей С.)" readonly>
+        </label>
+
+        <fieldset class="modal-field"
+                  aria-describedby="edit-member-roles-error">
+            <legend>Роли * (минимум одна)</legend>
+
+            <div class="modal-row">
+                <label class="field">
+                    <input type="checkbox" name="roles"
+                           value="Developer" checked>
+                    Разработчик
+                </label>
+
+                <label class="field">
+                    <input type="checkbox" name="roles" value="Tester">
+                    Тестировщик
+                </label>
+            </div>
+        </fieldset>
+
+        <p class="form-error" id="edit-member-roles-error" role="alert" hidden>
+            (!) Выберите минимум одну функциональную роль (D11)
+        </p>
+
+        <div class="modal-actions">
+            <button class="button dark" type="submit"
+                    value="cancel">Отмена</button>
+            <button class="button" type="submit"
+                    value="save">Сохранить</button>
+        </div>
+    </form>
+</dialog>
+
 <dialog class="modal-dialog" id="transfer-ownership-dialog">
     <div class="modal-header">
         <h3 id="transfer-ownership-title">Передача руководства</h3>
@@ -268,25 +318,88 @@
 
     <form class="modal-form" method="dialog">
         <label class="modal-field">
-            Новый руководитель проекта
+            Новый руководитель * (из участников проекта)
             <select class="field" name="newLeader" required>
-                <option value="" selected disabled>Выберите участника</option>
-                <option value="alex_dev">@alex_dev (Алексей С.)</option>
+                <option value="alex_dev" selected>Алексей Смирнов (@alex_dev)</option>
                 <option value="tester_olga">@tester_olga (Ольга Т.)</option>
                 <option value="elena_dev">@elena_dev (Елена М.)</option>
             </select>
         </label>
 
-        <p id="transfer-ownership-note">
-            Выбранный участник станет руководителем проекта.
-            Вы передадите ему свою роль руководителя.
-        </p>
+        <label class="modal-field">
+            Ваш пароль *
+            <input class="field" type="password" name="currentPassword"
+                   autocomplete="current-password" placeholder="••••••••" required>
+        </label>
+
+        <div class="modal-actions">
+            <button class="button dark" type="submit"
+                    value="cancel" formnovalidate>Отмена</button>
+            <button class="button" type="submit" value="transfer">Передать</button>
+        </div>
+    </form>
+</dialog>
+
+<dialog class="modal-dialog" id="delete-project-dialog">
+    <div class="modal-header">
+        <h3 id="delete-project-title">Удаление проекта (необратимо)</h3>
+    </div>
+
+    <form class="modal-form" method="dialog">
+        <label class="modal-field">
+            Введите «StudentTracker» для подтверждения *
+            <input class="field" type="text" name="projectNameConfirmation"
+                   pattern="StudentTracker" required autocomplete="off">
+        </label>
 
         <div class="modal-actions">
             <button class="button dark" type="submit"
                     value="cancel" formnovalidate>Отмена</button>
             <button class="button" type="submit"
-                    value="transfer">Передать руководство</button>
+                    value="delete">Удалить</button>
+        </div>
+    </form>
+</dialog>
+
+<dialog class="modal-dialog" id="edit-own-roles-dialog">
+    <div class="modal-header">
+        <h3 id="edit-own-roles-title">Изменение ролей участника</h3>
+    </div>
+
+    <form class="modal-form" method="dialog">
+        <label class="modal-field">
+            Участник
+            <input class="field" type="text"
+                   value="@dmitry_lead (Дмитрий Л.)" readonly>
+        </label>
+
+        <fieldset class="modal-field"
+                  aria-describedby="edit-own-roles-error">
+            <legend>Роли * (минимум одна)</legend>
+
+            <div class="modal-row">
+                <label class="field">
+                    <input type="checkbox" name="roles"
+                           value="Developer" checked>
+                    Разработчик
+                </label>
+
+                <label class="field">
+                    <input type="checkbox" name="roles" value="Tester">
+                    Тестировщик
+                </label>
+            </div>
+        </fieldset>
+
+        <p class="form-error" id="edit-own-roles-error" role="alert" hidden>
+            (!) Выберите минимум одну функциональную роль (D11)
+        </p>
+
+        <div class="modal-actions">
+            <button class="button dark" type="submit"
+                    value="cancel">Отмена</button>
+            <button class="button" type="submit"
+                    value="save">Сохранить</button>
         </div>
     </form>
 </dialog>

@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="common.css">
 </head>
 <body>
-    <header class="top-bar">
+<header class="top-bar">
         <span class="window-dots">
             <svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="8" height="8" viewBox="0 0 8 8" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <path id="Circle" d="M8 4C8 1.79086 6.20914 0 4 0C1.79086 0 0 1.79086 0 4C0 6.20914 1.79086 8 4 8C6.20914 8 8 6.20914 8 4Z" fill="#4A4A4A"/>
@@ -19,252 +19,273 @@
                 <path id="Circle" d="M8 4C8 1.79086 6.20914 0 4 0C1.79086 0 0 1.79086 0 4C0 6.20914 1.79086 8 4 8C6.20914 8 8 6.20914 8 4Z" fill="#4A4A4A"/>
             </svg>
         </span>
-        <span class="window-title" id="window-title">Карточка тикета</span>
-    </header>
+    <span class="window-title" id="window-title">Карточка тикета</span>
+</header>
 
-    <div class="main">
-        <aside class="sidebar card-sidebar">
-            <div class="logo">
-                <strong class="logo-title">StudentTracker</strong>
-                <small class="logo-subtitle">Баг-трекер</small>
-            </div>
-            <nav class="navigation">
-                <a class="nav-link current-page" id="nav-current-card" href="#">[•] Карточка тикета</a>
-                <a class="nav-link" id="back-to-registry" href="SCREEN_TICKET_REGISTRY.html">[ ] К списку тикетов</a>
-                <a class="nav-link" href="SCREEN_PROJECTS_AND_INVITES.html">[ ] Мои проекты</a>
-            </nav>
-            <div class="profile-box">
-                <p class="profile" id="profile-username">@...</p>
-                <button class="button dark logout-button" id="logout-btn" type="button">Выйти</button>
-            </div>
-        </aside>
+<div class="main">
+    <aside class="sidebar card-sidebar">
+        <div class="logo">
+            <strong class="logo-title">StudentTracker</strong>
+            <small class="logo-subtitle">Баг-трекер</small>
+        </div>
+        <nav class="navigation">
+            <a class="nav-link current-page" id="nav-current-card" href="#">[•] Карточка тикета</a>
+            <a class="nav-link" id="back-to-registry" href="SCREEN_TICKET_REGISTRY.html">[ ] К списку тикетов</a>
+            <a class="nav-link" href="SCREEN_PROJECTS_AND_INVITES.html">[ ] Мои проекты</a>
+        </nav>
+        <div class="profile-box">
+            <p class="profile" id="profile-username">@...</p>
+            <button class="button dark logout-button" id="logout-btn" type="button">Выйти</button>
+        </div>
+    </aside>
 
-        <main class="content">
-            <p class="response-status" id="card-status-banner" hidden></p>
+    <main class="content">
+        <p class="response-status" id="card-status-banner" hidden></p>
 
-            <div class="card-columns">
-                <article class="details-panel">
-                    <header class="ticket-summary">
-                        <strong class="ticket-number" id="ticket-number">#BUG-...</strong>
-                        <span class="badge" id="ticket-status">Загрузка...</span>
-                        <span class="muted" id="ticket-meta">Автор: ...</span>
-                    </header>
-                    <div>
-                        <h1 class="ticket-title" id="ticket-title">Загрузка тикета...</h1>
-                    </div>
-                    <section class="detail-block sample-detail">
-                        <h2 class="detail-label">ШАГИ ВОСПРОИЗВЕДЕНИЯ:</h2>
-                        <div class="detail-box" id="ticket-steps"></div>
-                    </section>
-                    <section class="detail-block sample-detail">
-                        <h2 class="detail-label">ЛОГИ И ВЛОЖЕНИЯ:</h2>
-                        <div class="detail-box" id="ticket-attachments"></div>
-                    </section>
-                    <section class="detail-block sample-detail">
-                        <h2 class="detail-label">ИСТОРИЯ ИЗМЕНЕНИЙ:</h2>
-                        <div class="detail-box" id="ticket-history"></div>
-                    </section>
-                    <section class="detail-block discussion">
-                        <h2 class="detail-label" id="comments-title">ОБСУЖДЕНИЕ (0):</h2>
-                        <div class="detail-box" id="ticket-comments"></div>
-                    </section>
-                    <form class="comment-form" id="comment-form">
-                        <label class="detail-label">НОВЫЙ КОММЕНТАРИЙ:
-                            <textarea class="field comment-input" id="comment-text" required placeholder="Введите текст комментария… Для упоминания — @имя"></textarea>
+        <div class="card-columns">
+            <article class="details-panel">
+                <header class="ticket-summary">
+                    <strong class="ticket-number" id="ticket-number">#BUG-...</strong>
+                    <span class="badge" id="ticket-status">Загрузка...</span>
+                    <span class="muted" id="ticket-meta">Автор: ...</span>
+                </header>
+                <div>
+                    <h1 class="ticket-title" id="ticket-title">Загрузка тикета...</h1>
+                </div>
+                <section class="detail-block sample-detail">
+                    <h2 class="detail-label">ШАГИ ВОСПРОИЗВЕДЕНИЯ:</h2>
+                    <div class="detail-box" id="ticket-steps"></div>
+                </section>
+                <section class="detail-block sample-detail">
+                    <h2 class="detail-label">ЛОГИ И ВЛОЖЕНИЯ:</h2>
+                    <div class="detail-box" id="ticket-attachments"></div>
+                </section>
+                <section class="detail-block sample-detail">
+                    <h2 class="detail-label">ИСТОРИЯ ИЗМЕНЕНИЙ:</h2>
+                    <div class="detail-box" id="ticket-history"></div>
+                </section>
+                <section class="detail-block">
+                    <h2 class="detail-label">ССЫЛКИ НА MR И КОММИТЫ:</h2>
+                    <div class="detail-box" id="ticket-links">—</div>
+                </section>
+                <section class="detail-block discussion">
+                    <h2 class="detail-label" id="comments-title">ОБСУЖДЕНИЕ (0):</h2>
+                    <div class="detail-box" id="ticket-comments"></div>
+                </section>
+                <form class="comment-form" id="comment-form">
+                    <label class="detail-label">НОВЫЙ КОММЕНТАРИЙ:
+                        <textarea class="field comment-input" id="comment-text" required placeholder="Введите текст комментария… Для упоминания — @имя"></textarea>
+                    </label>
+                    <small class="file-note" id="selected-files-note">Имена выбранных файлов передаются строкой (без загрузки бинарников)</small>
+                    <div class="comment-actions">
+                        <label class="button dark file-button">📎 Файл<input class="file-input" id="comment-files" type="file" multiple hidden>
                         </label>
-                        <small class="file-note" id="selected-files-note">Имена выбранных файлов передаются строкой (без загрузки бинарников)</small>
-                        <div class="comment-actions">
-                            <label class="button dark file-button">📎 Файл<input class="file-input" id="comment-files" type="file" multiple hidden>
-                            </label>
-                            <button class="button row-button" type="submit">Отправить</button>
-                        </div>
-                    </form>
-                </article>
+                        <button class="button row-button" type="submit">Отправить</button>
+                    </div>
+                </form>
+            </article>
 
-                <aside class="params-panel">
-                    <h2 class="detail-label">ПАРАМЕТРЫ ТИКЕТА</h2>
-                    <section class="detail-block assignee">
-                        <h2 class="detail-label">ИСПОЛНИТЕЛЬ:</h2>
-                        <div class="detail-box" id="ticket-assignee-box">
-                            <p class="detail-line">Не назначен</p>
-                        </div>
-                        <button class="button dark" id="open-assign-dialog" type="button">Изменить</button>
-                    </section>
-                    <section class="detail-block priority">
-                        <h2 class="detail-label">ПРИОРИТЕТ:</h2>
-                        <div class="detail-box" id="ticket-priority-box">
-                            <p class="detail-line">—</p>
-                        </div>
-                        <button class="button dark" type="button" disabled title="Редактирование приоритета пока не поддерживается API">Изменить</button>
-                    </section>
-                    <section class="detail-block deadline">
-                        <h2 class="detail-label">ДЕДЛАЙН:</h2>
-                        <div class="detail-box" id="ticket-deadline-box">
-                            <p class="detail-line">Не задан</p>
-                        </div>
-                        <button class="button dark" id="open-deadline-dialog" type="button" title="Редактирование дедлайна пока не поддерживается API">Изменить</button>
-                    </section>
-                    <section class="detail-block status-actions">
-                        <h2 class="detail-label" id="status-actions-title">ДЕЙСТВИЯ ПО СТАТУСУ:</h2>
-                        <div class="detail-box" id="status-actions-box"></div>
-                    </section>
-                </aside>
-            </div>
-        </main>
+            <aside class="params-panel">
+                <h2 class="detail-label">ПАРАМЕТРЫ ТИКЕТА</h2>
+                <section class="detail-block assignee">
+                    <h2 class="detail-label">ИСПОЛНИТЕЛЬ:</h2>
+                    <div class="detail-box" id="ticket-assignee-box">
+                        <p class="detail-line">Не назначен</p>
+                    </div>
+                    <button class="button dark" id="open-assign-dialog" type="button">Изменить</button>
+                </section>
+                <section class="detail-block priority">
+                    <h2 class="detail-label">ПРИОРИТЕТ:</h2>
+                    <div class="detail-box" id="ticket-priority-box">
+                        <p class="detail-line">—</p>
+                    </div>
+                    <button class="button dark" type="button" disabled title="Редактирование приоритета пока не поддерживается API">Изменить</button>
+                </section>
+                <section class="detail-block deadline">
+                    <h2 class="detail-label">ДЕДЛАЙН:</h2>
+                    <div class="detail-box" id="ticket-deadline-box">
+                        <p class="detail-line">Не задан</p>
+                    </div>
+                    <button class="button dark" id="open-deadline-dialog" type="button" title="Редактирование дедлайна пока не поддерживается API">Изменить</button>
+                </section>
+                <section class="detail-block status-actions">
+                    <h2 class="detail-label" id="status-actions-title">ДЕЙСТВИЯ ПО СТАТУСУ:</h2>
+                    <div class="detail-box" id="status-actions-box"></div>
+                </section>
+            </aside>
+        </div>
+    </main>
+</div>
+
+<dialog class="modal-dialog" id="assign-dialog">
+    <div class="modal-header">
+        <h3>Назначение исполнителя</h3>
+        <button class="button dark" id="close-assign-dialog" type="button">✕</button>
+    </div>
+    <form class="modal-form" id="assign-form">
+        <label class="modal-field">
+            Разработчик * (участники с ролью «Разработчик»)
+            <select class="field" name="assigneeId" id="assign-member-select">
+                <option value="">Снять исполнителя (Новый)</option>
+            </select>
+        </label>
+        <label class="modal-field">
+            Основание *
+            <input class="field" name="reason" type="text" placeholder="Специалист по формам">
+        </label>
+        <div class="modal-actions">
+            <button class="button dark" id="cancel-assign-dialog" type="button">Отмена</button>
+            <button class="button" type="submit">Назначить</button>
+        </div>
+    </form>
+</dialog>
+
+<dialog class="modal-dialog" id="priority-dialog">
+    <div class="modal-header">
+        <h3 id="priority-title">Изменение приоритета</h3>
     </div>
 
-    <dialog class="modal-dialog" id="assign-dialog">
-        <div class="modal-header">
-            <h3>Назначить исполнителя</h3>
-            <button class="button dark" id="close-assign-dialog" type="button">✕</button>
-        </div>
-        <form class="modal-form" id="assign-form">
+    <form class="modal-form" id="priority-form">
+        <label class="modal-field">
+            Основание изменения *
+            <input class="field" name="reason" type="text">
+        </label>
+
+        <div class="modal-row">
             <label class="modal-field">
-                Исполнитель
-                <select class="field" name="assigneeId" id="assign-member-select">
-                    <option value="">Снять исполнителя (Новый)</option>
+                Текущий приоритет
+                <input class="field" id="current-priority" type="text" readonly>
+            </label>
+
+            <label class="modal-field">
+                Новый приоритет *
+                <select class="field" name="priority">
+                    <option value="Low">Low</option>
+                    <option value="Medium">Medium</option>
+                    <option value="High">High</option>
+                    <option value="Critical">Critical</option>
                 </select>
             </label>
-            <label class="modal-field">
-                Основание / комментарий
-                <input class="field" name="reason" type="text" placeholder="Например: Специалист по формам">
-            </label>
-            <div class="modal-actions">
-                <button class="button dark" id="cancel-assign-dialog" type="button">Отмена</button>
-                <button class="button" type="submit">Сохранить</button>
-            </div>
-        </form>
-    </dialog>
-
-    <dialog class="modal-dialog" id="priority-dialog">
-        <div class="modal-header">
-            <h3 id="priority-title">Изменение приоритета</h3>
         </div>
 
-        <form class="modal-form" id="priority-form">
+        <div class="modal-actions">
+            <button class="button dark" type="button">Отмена</button>
+            <button class="button" type="button">Сохранить</button>
+        </div>
+    </form>
+</dialog>
+
+<dialog class="modal-dialog" id="deadline-dialog">
+    <div class="modal-header">
+        <h3 id="deadline-title">Назначение дедлайна</h3>
+    </div>
+
+    <form class="modal-form" id="deadline-form">
+        <label class="modal-field">
+            Дата по Томску * (сегодня или позже)
+            <input class="field" name="deadline" type="date" required>
+        </label>
+
+        <div class="modal-row">
             <label class="modal-field">
-                Основание изменения *
-                <input class="field" name="reason" type="text">
+                Основание
+                <input class="field" name="reason" type="text" placeholder="Сдача 2-го спринта">
             </label>
 
-            <div class="modal-row">
-                <label class="modal-field">
-                    Текущий приоритет
-                    <input class="field" id="current-priority" type="text" readonly>
-                </label>
-
-                <label class="modal-field">
-                    Новый приоритет *
-                    <select class="field" name="priority">
-                        <option value="Low">Low</option>
-                        <option value="Medium">Medium</option>
-                        <option value="High">High</option>
-                        <option value="Critical">Critical</option>
-                    </select>
-                </label>
-            </div>
-
-            <div class="modal-actions">
-                <button class="button dark" type="button">Отмена</button>
-                <button class="button" type="button">Сохранить</button>
-            </div>
-        </form>
-    </dialog>
-
-    <dialog class="modal-dialog" id="deadline-dialog">
-        <div class="modal-header">
-            <h3 id="deadline-title">Назначение дедлайна</h3>
+            <label class="modal-field">
+                Сейчас назначен
+                <input class="field" id="current-deadline" type="text" readonly>
+            </label>
         </div>
 
-        <form class="modal-form" id="deadline-form">
-            <label class="modal-field">
-                Дата по Томску * (сегодня или позже)
-                <input class="field" name="deadline" type="date" required>
-            </label>
+        <p class="form-error" id="deadline-error" hidden></p>
 
-            <div class="modal-row">
-                <label class="modal-field">
-                    Основание
-                    <input class="field" name="reason" type="text" placeholder="Сдача 2-го спринта">
-                </label>
-
-                <label class="modal-field">
-                    Сейчас назначен
-                    <input class="field" id="current-deadline" type="text" readonly>
-                </label>
-            </div>
-
-            <p class="form-error" id="deadline-error" hidden></p>
-
-            <div class="modal-actions">
-                <button class="button dark" id="cancel-deadline-dialog" type="button">Отмена</button>
-                <button class="button" type="submit" disabled>Сохранить</button>
-            </div>
-        </form>
-    </dialog>
-
-    <dialog class="modal-dialog" id="review-dialog">
-        <div class="modal-header">
-            <h3>Отправить на ревью</h3>
-            <button class="button dark" id="close-review-dialog" type="button">✕</button>
+        <div class="modal-actions">
+            <button class="button dark" id="cancel-deadline-dialog" type="button">Отмена</button>
+            <button class="button" type="submit" disabled>Сохранить</button>
         </div>
-        <form class="modal-form" id="review-form">
-            <label class="modal-field">
-                Резолюция *
-                <select class="field" name="resolution" required>
-                    <option value="Fixed">Fixed (Исправлено)</option>
-                    <option value="NotABug">NotABug (Не баг)</option>
-                    <option value="Duplicate">Duplicate (Дубликат)</option>
-                    <option value="CannotReproduce">CannotReproduce (Не воспроизводится)</option>
-                </select>
-            </label>
-            <label class="modal-field" id="review-original-ticket-field" hidden>
-                Исходный тикет *
-                <input class="field" type="text" name="originalTicketNumber"
-                       placeholder="Например, #BUG-103">
-            </label>
-            <label class="modal-field" id="review-release-version-field">
-                Версия релиза
-                <input class="field" type="text" name="releaseVersion"
-                       placeholder="Например, v1.2.1">
-            </label>
-            <label class="modal-field">
-                Ссылка на Merge Request
-                <input class="field" name="mergeRequestUrl" type="text" placeholder="pull/14">
-            </label>
-            <label class="modal-field">
-                Обоснование
-                <textarea class="field" name="justification" placeholder="Кратко что исправлено"></textarea>
-            </label>
-            <div class="modal-actions">
-                <button class="button dark" id="cancel-review-dialog" type="button">Отмена</button>
-                <button class="button" type="submit">Отправить на ревью</button>
-            </div>
-        </form>
-    </dialog>
+    </form>
+</dialog>
 
-    <dialog class="modal-dialog" id="reject-review-dialog">
-        <div class="modal-header">
-            <h3 id="reject-review-title">Возврат на доработку</h3>
+<dialog class="modal-dialog" id="review-dialog">
+    <div class="modal-header">
+        <h3>Отправка на ревью</h3>
+        <button class="button dark" id="close-review-dialog" type="button">✕</button>
+    </div>
+    <form class="modal-form" id="review-form">
+        <label class="modal-field review-mr">
+            Ссылка на MR / коммит *
+            <input class="field" type="url" name="mergeRequestUrl"
+                   placeholder="https://github.com/edu-team/repo/pull/14">
+        </label>
+        <label class="modal-field review-original" id="review-original-ticket-field">
+            Исходный тикет *
+            <input class="field" type="text" name="originalTicketNumber"
+                   placeholder="#BUG-101 (конечный исходный тикет)">
+        </label>
+        <label class="modal-field review-reason" id="review-justification-field">
+            <span class="reason-label">Обоснование *</span>
+            <span class="duplicate-label">Обоснование дубликата *</span>
+            <input class="field" type="text" name="justification">
+        </label>
+        <label class="modal-field review-result">
+            Результат *
+            <select class="field" name="resolution" required>
+                <option value="Fixed">Исправлен</option>
+                <option value="NotABug">Не баг</option>
+                <option value="Duplicate">Дубликат</option>
+                <option value="CannotReproduce">Не воспроизводится</option>
+            </select>
+        </label>
+        <label class="modal-field review-release" id="review-release-version-field">
+            Релиз исправления *
+            <input class="field" type="text" name="releaseVersion" placeholder="v0.2.0">
+        </label>
+        <label class="modal-field review-no-release">
+            Релиз исправления
+            <input class="field" value="— (не требуется)" readonly>
+        </label>
+        <div class="modal-actions">
+            <button class="button dark" id="cancel-review-dialog"
+                    type="button">Отмена</button>
+            <button class="button" type="submit">Отправить</button>
+        </div>
+    </form>
+</dialog>
+
+<dialog class="modal-dialog" id="reject-review-dialog">
+    <div class="modal-header">
+        <h3 id="reject-review-title">Возврат на доработку</h3>
+    </div>
+
+    <form class="modal-form" method="dialog">
+        <label class="modal-field">
+            Описание замечаний *
+            <input class="field" type="text" name="comment" required
+                   value="На пробельных символах крах сохраняется">
+        </label>
+
+        <div class="modal-row">
+            <label class="modal-field">
+                Новые файлы (необязательно)
+                <input class="field" type="file" name="attachments" multiple>
+            </label>
+
+            <label class="modal-field">
+                Статус после
+                <input class="field" type="text" value="«В работе»" readonly>
+            </label>
         </div>
 
-        <form class="modal-form" method="dialog">
-            <label class="modal-field">
-                Причина возврата *
-                <textarea class="field" name="comment" rows="4" required
-                          placeholder="Опишите, что ещё нужно исправить"></textarea>
-            </label>
+        <div class="modal-actions">
+            <button class="button dark" type="submit"
+                    value="cancel" formnovalidate>Отмена</button>
+            <button class="button" type="submit" value="reject">Вернуть</button>
+        </div>
+    </form>
+</dialog>
 
-            <div class="modal-actions">
-                <button class="button dark" type="submit"
-                        value="cancel" formnovalidate>Отмена</button>
-                <button class="button" type="submit"
-                        value="reject">Вернуть на доработку</button>
-            </div>
-        </form>
-    </dialog>
-
-    <script src="./api.js"></script>
-    <script src="./SCREEN_TICKET_CARD_SCRIPT.js"></script>
+<script src="./api.js"></script>
+<script src="./SCREEN_TICKET_CARD_SCRIPT.js"></script>
 </body>
 </html>

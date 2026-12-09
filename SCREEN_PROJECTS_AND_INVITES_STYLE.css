@@ -382,12 +382,29 @@
     padding: 0 15px;
 }
 
-:is(.members-table, .invites-table) th:nth-child(1) { width: 73px; }
-:is(.members-table, .invites-table) th:nth-child(2) { width: 273px; }
-:is(.members-table, .invites-table) th:nth-child(3) { width: 62px; }
-:is(.members-table, .invites-table) th:nth-child(4) { width: 93px; }
-:is(.members-table, .invites-table) th:nth-child(5) { width: 113px; }
-:is(.members-table, .invites-table) th:nth-child(6) { width: 256px; }
+:is(.members-table, .invites-table) th:nth-child(1) {
+    width: 73px;
+}
+
+:is(.members-table, .invites-table) th:nth-child(2) {
+    width: 273px;
+}
+
+:is(.members-table, .invites-table) th:nth-child(3) {
+    width: 62px;
+}
+
+:is(.members-table, .invites-table) th:nth-child(4) {
+    width: 93px;
+}
+
+:is(.members-table, .invites-table) th:nth-child(5) {
+    width: 113px;
+}
+
+:is(.members-table, .invites-table) th:nth-child(6) {
+    width: 256px;
+}
 
 .settings-table tbody tr:nth-child(even) {
     background: #202020;
@@ -466,4 +483,327 @@
     width: 100px;
     height: 30px;
     font-size: 11px;
+}
+
+body:has(.main) .modal-dialog {
+    box-sizing: border-box;
+    width: min(483px, calc(100vw - 32px));
+    max-height: calc(100dvh - 32px);
+    padding: 12px 20px 16px;
+    border: 1.5px solid #555;
+    border-radius: 4px;
+    background: #1c1c1c;
+    font-family: "Roboto Mono", monospace;
+}
+
+.modal-dialog .modal-header {
+    min-height: 31px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #333;
+}
+
+.modal-dialog h3 {
+    font-size: 14px;
+    line-height: 18px;
+}
+
+.modal-dialog .modal-form {
+    gap: 12px;
+}
+
+.modal-dialog .modal-field {
+    min-width: 0;
+    gap: 5px;
+    color: #888;
+    font-size: 10px;
+    line-height: 13px;
+}
+
+.modal-dialog fieldset.modal-field {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.modal-dialog legend {
+    padding: 0 0 5px;
+}
+
+.modal-dialog .field {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 32px;
+    padding: 7px 10px;
+    background: #121212;
+    color: #e5e5e5;
+    font: 11px/16px "Roboto Mono", monospace;
+}
+
+.modal-dialog .modal-actions {
+    margin-top: 0;
+    gap: 10px;
+}
+
+.modal-dialog .modal-actions .button {
+    min-width: 100px;
+    min-height: 30px;
+}
+
+.modal-dialog .modal-checkboxes {
+    align-items: center;
+}
+
+.modal-dialog .form-error {
+    line-height: 16px;
+}
+
+#create-project-form .modal-checkboxes {
+    flex-wrap: wrap;
+}
+
+#create-project-form .modal-checkboxes > span {
+    flex-basis: 100%;
+}
+
+#edit-member-roles-dialog:has(input[name="roles"]):not(:has(input[name="roles"]:checked)) #edit-member-roles-error {
+    display: block !important;
+}
+
+#review-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: "primary primary" "result detail" "actions actions";
+    column-gap: 10px;
+}
+
+.review-mr, .review-original, .review-reason {
+    grid-area: primary;
+}
+
+.review-result {
+    grid-area: result;
+}
+
+.review-release, .review-no-release {
+    grid-area: detail;
+}
+
+#review-form .modal-actions {
+    grid-area: actions;
+}
+
+#review-form :is(.review-original, .review-reason, .review-no-release, .duplicate-label) {
+    display: none;
+}
+
+#review-form:has(option:not([value="Fixed"]):checked) :is(.review-mr, .review-release) {
+    display: none;
+}
+
+#review-form:has(option:not([value="Fixed"]):checked) .review-reason {
+    display: grid;
+}
+
+#review-form:has(:is(option[value="NotABug"], option[value="CannotReproduce"]):checked) .review-no-release {
+    display: grid;
+}
+
+#review-form:has(option[value="Duplicate"]:checked) .review-original {
+    display: grid;
+}
+
+#review-form:has(option[value="Duplicate"]:checked) .review-reason {
+    grid-area: detail;
+}
+
+#review-form:has(option[value="Duplicate"]:checked) .duplicate-label {
+    display: inline;
+}
+
+#review-form:has(option[value="Duplicate"]:checked) .reason-label {
+    display: none;
+}
+
+.card-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 550fr) minmax(0, 305fr);
+    gap: 15px;
+    align-items: start;
+    max-width: 870px;
+}
+
+.details-panel, .params-panel {
+    display: grid;
+    min-width: 0;
+    gap: 10px;
+    padding: 15px;
+    border: 1px solid #383838;
+    border-radius: 4px;
+    background: #181818;
+}
+
+.ticket-summary, .comment-actions, .row-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.ticket-summary {
+    padding-bottom: 10px;
+    border-bottom: 1px solid #333;
+}
+
+.detail-box, .comment-input {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 40px;
+    padding: 7px 10px;
+    border: 1px solid #383838;
+    border-radius: 4px;
+    background: #121212;
+    overflow-wrap: anywhere;
+}
+
+.detail-line {
+    line-height: 15px;
+}
+
+.detail-label {
+    display: block;
+    color: #888;
+    font-size: 10px;
+}
+
+.comment-form {
+    display: grid;
+    gap: 5px;
+}
+
+.comment-actions {
+    justify-content: flex-end;
+}
+
+.params-panel .detail-block > button {
+    margin-top: 4px;
+}
+
+.badge {
+    display: inline-block;
+    padding: 3px 8px;
+    border: 1px solid #444;
+    border-radius: 4px;
+    background: #262626;
+    white-space: nowrap;
+}
+
+.toolbar, .table-panel, .project-danger {
+    box-sizing: border-box;
+    max-width: 870px;
+}
+
+.toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    min-height: 48px;
+    padding: 8px 15px;
+    border: 1px solid #383838;
+    border-radius: 4px;
+    background: #1c1c1c;
+}
+
+.table-panel, .project-danger {
+    overflow: hidden;
+    border: 1px solid #383838;
+    border-radius: 4px;
+    background: #1c1c1c;
+}
+
+.table-scroll {
+    overflow-x: auto;
+}
+
+.ticket-table {
+    width: 100%;
+    min-width: 868px;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+.ticket-table .column {
+    height: 34px;
+    background: #121212;
+    color: #777;
+    font-size: 10px;
+    text-align: left;
+}
+
+.ticket-table .column, .ticket-table .cell {
+    padding: 4px 6px;
+}
+
+.ticket-table .cell {
+    height: 52px;
+    border-top: 1px solid #333;
+    overflow-wrap: anywhere;
+}
+
+.ticket-table .column:first-child, .ticket-table .cell:first-child {
+    padding-left: 15px;
+}
+
+.ticket-table .number-column {
+    width: 82px;
+}
+
+.ticket-table .title-column {
+    width: 273px;
+}
+
+.ticket-table .status-column {
+    width: 62px;
+}
+
+.ticket-table .priority-column {
+    width: 93px;
+}
+
+.ticket-table .person-column {
+    width: 113px;
+}
+
+.ticket-table .deadline-column {
+    width: 103px;
+}
+
+.ticket-table .alternate {
+    background: #202020;
+}
+
+.row-subtitle {
+    display: block;
+}
+
+.table-footer {
+    min-height: 36px;
+    padding: 10px 15px;
+    color: #888;
+    border-top: 1px solid #333;
+}
+
+.project-danger {
+    padding: 12px 15px;
+}
+
+.project-danger .button {
+    margin-top: 8px;
+}
+
+@media (max-width: 900px) {
+    .card-columns {
+        grid-template-columns: 1fr;
+    }
 }

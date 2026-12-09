@@ -52,7 +52,7 @@
             <span class="toolbar-title">Фильтры и поиск:</span>
 
             <input class="field search" id="search-input" type="search"
-                   placeholder="Поиск по названию или #ID...">
+                   placeholder="Поиск по названию...">
 
             <select class="field status-filter" id="status-filter">
                 <option value="">Статус: Все</option>
@@ -114,48 +114,50 @@
 
 <dialog class="modal-dialog" id="create-ticket-dialog">
     <div class="modal-header">
-        <h3>Новый тикет</h3>
+        <h3>Создание тикета</h3>
         <button class="button dark" id="close-create-ticket" type="button">✕</button>
     </div>
     <form class="modal-form" id="create-ticket-form">
         <label class="modal-field">
-            Название тикета *
-            <input class="field" name="title" type="text" required placeholder="Кратко опишите проблему">
+            Название дефекта *
+            <input class="field" name="title" type="text" required placeholder="Кратко опишите дефект">
         </label>
         <label class="modal-field">
             Шаги воспроизведения *
             <textarea class="field" name="reproductionSteps" required placeholder="1. Открыть...&#10;2. Нажать...&#10;Фактический: ...&#10;Ожидаемый: ..."></textarea>
         </label>
-        <label class="modal-field">
-            Приоритет *
-            <select class="field" name="priority" required>
-                <option value="Critical">Critical</option>
-                <option value="High" selected>High</option>
-                <option value="Medium">Medium</option>
-                <option value="Low">Low</option>
-            </select>
-        </label>
+        <div class="modal-row">
+            <label class="modal-field">
+                Приоритет
+                <select class="field" name="priority" required>
+                    <option value="Critical">Critical</option>
+                    <option value="High" selected>High</option>
+                    <option value="Medium">Medium</option>
+                    <option value="Low">Low</option>
+                </select>
+            </label>
+            <label class="modal-field">
+                Дедлайн (необязательно)
+                <input class="field" name="deadline" type="date">
+            </label>
+        </div>
         <label class="modal-field">
             Версия обнаружения *
             <input class="field" name="discoveryVersion" type="text" required value="v1.2.0">
         </label>
         <label class="modal-field">
-            Дедлайн
-            <input class="field" name="deadline" type="date">
-        </label>
-        <label class="modal-field">
-            Вложения
+            Прикрепить логи / скриншоты:
             <input class="field" type="file" name="attachments" multiple aria-describedby="ticket-attachments-hint">
         </label>
         <small id="ticket-attachments-hint">
-            Можно выбрать несколько файлов, например скриншот ошибки и лог.
+            Перетащите дополнительные файлы...
         </small>
         <p class="form-error" id="create-ticket-error" hidden>
-            Введите название тикета.
+            (!) Обязательное поле
         </p>
         <div class="modal-actions">
             <button class="button dark" id="cancel-create-ticket" type="button">Отмена</button>
-            <button class="button" type="submit">Создать тикет</button>
+            <button class="button" type="submit">Сохранить</button>
         </div>
     </form>
 </dialog>
