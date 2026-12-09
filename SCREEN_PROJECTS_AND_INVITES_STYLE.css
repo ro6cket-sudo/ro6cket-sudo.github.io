@@ -695,11 +695,14 @@ body:has(.main) .modal-dialog {
 
 .badge {
     display: inline-block;
+    box-sizing: border-box;
+    max-width: 100%;
     padding: 3px 8px;
     border: 1px solid #444;
     border-radius: 4px;
     background: #262626;
-    white-space: nowrap;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
 .toolbar, .table-panel, .project-danger {
@@ -747,12 +750,12 @@ body:has(.main) .modal-dialog {
 
 .ticket-table .column, .ticket-table .cell {
     padding: 4px 6px;
+    overflow-wrap: anywhere;
 }
 
 .ticket-table .cell {
     height: 52px;
     border-top: 1px solid #333;
-    overflow-wrap: anywhere;
 }
 
 .ticket-table .column:first-child, .ticket-table .cell:first-child {
@@ -764,11 +767,11 @@ body:has(.main) .modal-dialog {
 }
 
 .ticket-table .title-column {
-    width: 273px;
+    width: 237px;
 }
 
 .ticket-table .status-column {
-    width: 62px;
+    width: 104px;
 }
 
 .ticket-table .priority-column {
