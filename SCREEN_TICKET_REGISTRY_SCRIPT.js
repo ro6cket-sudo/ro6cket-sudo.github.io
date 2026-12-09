@@ -168,6 +168,8 @@ async function init() {
         await fetchTickets();
     } catch (error) {
         showListError(error);
+    } finally {
+        if (getAuthSession()) content.hidden = false;
     }
 }
 

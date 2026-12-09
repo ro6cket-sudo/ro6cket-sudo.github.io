@@ -40,7 +40,7 @@
             <button class="button dark logout-button" id="logout-btn" type="button">Выйти</button>
         </div>
     </aside>
-    <main class="content">
+    <main class="content" hidden>
         <header class="content-header">
             <h1 class="page-title" id="registry-title">Реестр тикетов проекта</h1>
             <button class="button create-button" id="open-create-ticket" type="button" hidden>
@@ -91,11 +91,7 @@
                     </tr>
                     </thead>
 
-                    <tbody id="tickets-tbody">
-                    <tr>
-                        <td colspan="7" class="response-status">Загрузка тикетов...</td>
-                    </tr>
-                    </tbody>
+                    <tbody id="tickets-tbody"></tbody>
 
                     <tbody class="tickets-empty" hidden>
                     <tr>
