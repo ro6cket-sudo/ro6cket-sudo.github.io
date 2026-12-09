@@ -18,8 +18,7 @@ function createEditProjectDialog() {
     dialog.id = "edit-project-dialog";
     dialog.innerHTML = `
         <div class="modal-header">
-            <h3>Редактировать проект</h3>
-            <button class="button dark" id="close-edit-project" type="button">✕</button>
+            <h3>Редактирование проекта</h3>
         </div>
         <form class="modal-form" id="edit-project-form">
             <label class="modal-field">
@@ -27,17 +26,19 @@ function createEditProjectDialog() {
                 <input class="field" name="name" type="text" required>
             </label>
             <label class="modal-field">
-                Описание
+                Описание проекта
                 <textarea class="field" name="description" placeholder="Краткое описание проекта"></textarea>
             </label>
-            <label class="modal-field">
-                Версия ПО *
-                <input class="field" name="softwareVersion" type="text" required>
-            </label>
-            <label class="modal-field">
-                Git Remote URL *
-                <input class="field" name="gitRemoteUrl" type="text" required>
-            </label>
+            <div class="modal-row">
+                <label class="modal-field">
+                    Git Remote URL *
+                    <input class="field" name="gitRemoteUrl" type="text" required>
+                </label>
+                <label class="modal-field">
+                    Версия ПО *
+                    <input class="field" name="softwareVersion" type="text" required>
+                </label>
+            </div>
             <p class="form-error" id="edit-project-error" hidden></p>
             <div class="modal-actions">
                 <button class="button dark" id="cancel-edit-project" type="button">Отмена</button>
@@ -158,10 +159,10 @@ function openForm(dialog) {
     return form;
 }
 
-async function save(dialog, send, path, method, data, message) {
+async function save(dialog, send, path, method, data, message, suffix = "") {
     const result = await send(path, method, data);
     dialog.close();
-    showStatus(result?.message || message || "");
+    showStatus((result?.message || message || "") + suffix);
     try {
         await loadProject();
     } catch (error) {
@@ -169,7 +170,7 @@ async function save(dialog, send, path, method, data, message) {
     }
 }
 
-bindDialog(editDialog, null, [get("close-edit-project"), get("cancel-edit-project")]);
+bindDialog(editDialog, null, [get("cancel-edit-project")]);
 editProjectBtn.addEventListener("click", () => {
     const form = openForm(editDialog);
     editVersion = currentProject.version;
@@ -267,7 +268,11 @@ function bindComposition(id, exclude) {
             return;
         }
         const payload = { roles, exclude, confirmation: impact.confirmation };
-        await save(dialog, send, exclude ? route : route + "/roles", exclude ? "DELETE" : "PUT", payload);
+        const warning = impact.reviewsWithoutTester?.length
+            ? " Предупреждение: на ревью не осталось тестировщика для " +
+              impact.reviewsWithoutTester.map(ticket => "#BUG-" + ticket.number).join(", ") + "."
+            : "";
+        await save(dialog, send, exclude ? route : route + "/roles", exclude ? "DELETE" : "PUT", payload, "", warning);
     }, async () => {
         resetImpact();
         await loadProject();

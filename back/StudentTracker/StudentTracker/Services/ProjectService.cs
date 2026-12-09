@@ -144,8 +144,6 @@ public sealed class ProjectService(
             commands.ScopeReplay(project.Id);
             if (request.Confirmation != impact.Confirmation)
                 throw TrackerRules.Conflict("Требуется подтверждение актуальных последствий. Повторите анализ.");
-            if (!request.Exclude && member.Roles.SequenceEqual(impact.Roles))
-                return new CommandResult("Роли без изменений.", project.Version);
 
             var previousRoles = member.Roles.ToList();
             var wasTester = member.Has(ProjectRole.Tester);
@@ -227,6 +225,8 @@ public sealed class ProjectService(
         if (request.Exclude && request.Roles?.Count > 0)
             throw TrackerRules.Invalid("Для исключения не передавайте новый набор ролей.");
         var roles = request.Exclude ? [] : TrackerRules.Roles(request.Roles);
+        if (!request.Exclude && member.Roles.Order().SequenceEqual(roles))
+            throw TrackerRules.Invalid("Роли без изменений.");
         var release = member.Has(ProjectRole.Developer) && !roles.Contains(ProjectRole.Developer);
         var loseTester = member.Has(ProjectRole.Tester) && !roles.Contains(ProjectRole.Tester);
         var tickets = release || loseTester

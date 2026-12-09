@@ -913,6 +913,10 @@ body:has(.main) .modal-dialog {
     flex: 1 1 280px;
 }
 
+#edit-project-form .modal-actions {
+    margin-top: 8px;
+}
+
 .notification-header {
     display: flex;
     flex-wrap: wrap;
