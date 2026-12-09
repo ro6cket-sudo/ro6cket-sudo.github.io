@@ -1,3 +1,6 @@
+const notificationsSection = document.getElementById("notifications-section");
+const notificationsTitle = document.getElementById("notifications-title");
+const notificationsList = document.getElementById("notifications-list");
 const invitationsSection = document.getElementById("invitations-section");
 const invitationsTitle = document.getElementById("invitations-title");
 const invitationsList = document.getElementById("invitations-list");
@@ -8,6 +11,7 @@ const emptyProjects = document.getElementById("projects-empty");
 const createDialog = document.getElementById("create-project-dialog");
 const createForm = document.getElementById("create-project-form");
 const respondToInvite = createCommandSender();
+const markNotificationRead = createCommandSender();
 
 bindDialog(
     createDialog,
@@ -80,7 +84,7 @@ function renderProjects(projects, hasInvites) {
                 <p>${escapeHtml(project.description || "Без описания")}</p>
                 <p class="repo-info">Git Remote: ${escapeHtml(project.gitRemoteUrl)} | Релиз: ${escapeHtml(project.softwareVersion)}</p>
                 <footer class="project-footer">
-                    <small>Открытых тикетов: ${escapeHtml(project.openTicketsCount)}</small>
+                    <small>Участников: ${escapeHtml(project.membersCount)} · Тикетов: ${escapeHtml(project.totalTicketsCount)} (открытых: ${escapeHtml(project.openTicketsCount)})</small>
                     <a href="SCREEN_TICKET_REGISTRY.html?projectId=${encodeURIComponent(project.id)}">Перейти к тикетам →</a>
                 </footer>
             </article>
@@ -88,14 +92,76 @@ function renderProjects(projects, hasInvites) {
     }).join("");
 }
 
+function renderNotifications(notifications) {
+    const unreadCount = notifications.filter(item => !item.readAt).length;
+    notificationsTitle.textContent = unreadCount > 0
+        ? `Уведомления (${unreadCount} непрочитанных)`
+        : `Уведомления (${notifications.length})`;
+    notificationsSection.hidden = notifications.length === 0;
+
+    if (notifications.length === 0) {
+        notificationsList.innerHTML = "";
+        return;
+    }
+
+    notificationsList.innerHTML = notifications.map(item => {
+        const unread = !item.readAt;
+        const targetHref = item.ticketId
+            ? `SCREEN_TICKET_CARD.html?ticketId=${encodeURIComponent(item.ticketId)}&projectId=${encodeURIComponent(item.projectId)}`
+            : `SCREEN_TICKET_REGISTRY.html?projectId=${encodeURIComponent(item.projectId)}`;
+        const statusBadge = unread
+            ? '<span class="role">Новое</span>'
+            : `<small>Прочитано ${escapeHtml(formatDateTime(item.readAt))}</small>`;
+        const actionBtn = unread
+            ? '<button class="button dark" type="button" data-read-notification>Прочитано</button>'
+            : "";
+
+        return `
+            <article class="notification-item${unread ? " unread" : ""}" data-notification-id="${escapeHtml(item.id)}">
+                <div class="notification-info">
+                    <div class="notification-header">
+                        <strong>${escapeHtml(item.projectName)}</strong>
+                        ${statusBadge}
+                        <small>${escapeHtml(formatDateTime(item.createdAt))}</small>
+                    </div>
+                    <p>${escapeHtml(item.text)}</p>
+                </div>
+                <div class="actions">
+                    <a class="button dark" href="${targetHref}">Открыть →</a>
+                    ${actionBtn}
+                </div>
+            </article>
+        `;
+    }).join("");
+}
+
 async function refreshDashboard() {
-    const [invites, projects] = await Promise.all([
+    const [notifications, invites, projects] = await Promise.all([
+        apiRequest("/notifications"),
         apiRequest("/invites/my"),
         apiRequest("/projects")
     ]);
+    renderNotifications(notifications || []);
     renderInvites(invites || []);
     renderProjects(projects || [], Boolean(invites?.length));
 }
+
+notificationsList.addEventListener("click", async (event) => {
+    const button = event.target.closest("button[data-read-notification]");
+    if (!button) return;
+    const card = button.closest("[data-notification-id]");
+    const id = card?.dataset.notificationId;
+    if (!id) return;
+
+    button.disabled = true;
+    try {
+        await markNotificationRead(`/notifications/${encodeURIComponent(id)}/read`, "PATCH");
+        await refreshDashboard();
+    } catch (error) {
+        alert(error.message);
+        button.disabled = false;
+    }
+});
 
 invitationsList.addEventListener("click", async (event) => {
     const button = event.target.closest("button[data-action]");

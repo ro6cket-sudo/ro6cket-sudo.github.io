@@ -11,7 +11,9 @@ public record TicketListItemDto(
     DateOnly? Deadline,
     string DiscoveryVersion,
     DateTime CreatedAt,
-    long Version
+    long Version,
+    Guid AuthorId,
+    string AuthorName
 );
 
 public record TicketDetailsDto(

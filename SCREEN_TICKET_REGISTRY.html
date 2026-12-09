@@ -74,6 +74,31 @@
                 <option value="">Исполнитель: Все</option>
                 <option value="unassigned">Не назначен</option>
             </select>
+
+            <select class="field deadline-filter" id="deadline-filter">
+                <option value="">Дедлайн: Все</option>
+                <option value="overdue">Просроченные</option>
+                <option value="today">На сегодня</option>
+                <option value="none">Без дедлайна</option>
+                <option value="range">Период</option>
+            </select>
+
+            <span class="deadline-range" id="deadline-range" hidden>
+                <input class="field" id="deadline-from" type="date" aria-label="Дедлайн с">
+                <span>—</span>
+                <input class="field" id="deadline-to" type="date" aria-label="Дедлайн по">
+            </span>
+
+            <select class="field sort-filter" id="sort-filter">
+                <option value="id">Сортировка: По номеру</option>
+                <option value="priority">Сортировка: Приоритет</option>
+                <option value="deadline">Сортировка: Дедлайн</option>
+            </select>
+
+            <select class="field direction-filter" id="direction-filter">
+                <option value="desc">По убыванию</option>
+                <option value="asc">По возрастанию</option>
+            </select>
         </div>
 
         <section class="table-panel">
@@ -103,6 +128,11 @@
 
             <footer class="table-footer">
                 <span class="result-count" id="result-count">Показано 0 тикетов</span>
+                <div class="pagination-controls" id="pagination-controls" hidden>
+                    <button class="button dark" id="prev-page" type="button">← Назад</button>
+                    <span class="page-indicator" id="page-indicator">Стр. 1 из 1</span>
+                    <button class="button dark" id="next-page" type="button">Вперёд →</button>
+                </div>
             </footer>
         </section>
     </main>

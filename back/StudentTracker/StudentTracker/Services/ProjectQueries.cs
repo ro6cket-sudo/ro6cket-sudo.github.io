@@ -15,10 +15,12 @@ public sealed partial class ProjectQueries(TrackerDb db, ProjectPolicy policy, A
             {
                 p.Id, p.Name, p.Description, p.SoftwareVersion, p.GitRemoteUrl, m.Roles,
                 Leader = m.Id == p.LeaderMembershipId,
-                Open = db.Tickets.Count(t => t.ProjectId == p.Id && t.Status != TicketStatus.Closed)
+                Open = db.Tickets.Count(t => t.ProjectId == p.Id && t.Status != TicketStatus.Closed),
+                MembersCount = db.Memberships.Count(x => x.ProjectId == p.Id && x.LeftAt == null),
+                TotalTicketsCount = db.Tickets.Count(t => t.ProjectId == p.Id)
             }).OrderBy(p => p.Name).ToListAsync(ct);
         return data.Select(p => new ProjectListItemDto(p.Id, p.Name, p.Description, p.SoftwareVersion, p.GitRemoteUrl,
-            DisplayRoles(p.Roles, p.Leader), p.Open)).ToList();
+            DisplayRoles(p.Roles, p.Leader), p.Open, p.MembersCount, p.TotalTicketsCount)).ToList();
     }
 
     public async Task<ProjectDetailsDto> Project(Guid actor, Guid id, CancellationToken ct)
@@ -59,7 +61,9 @@ public sealed partial class ProjectQueries(TrackerDb db, ProjectPolicy policy, A
     public async Task<TicketPageDto> Tickets(Guid actor, Guid projectId, TicketFilters filters, bool paginated, CancellationToken ct)
     {
         policy.RequireMembership(actor, await policy.Load(projectId, ct));
-        var query = db.Tickets.AsNoTracking().Include(t => t.Assignee).ThenInclude(m => m!.User)
+        var query = db.Tickets.AsNoTracking()
+            .Include(t => t.Reporter)
+            .Include(t => t.Assignee).ThenInclude(m => m!.User)
             .Where(t => t.ProjectId == projectId);
         if (filters.Status is TicketStatus status)
             query = query.Where(t => t.Status == status);
@@ -202,7 +206,7 @@ public sealed partial class ProjectQueries(TrackerDb db, ProjectPolicy policy, A
         .Select(m => m.Groups[1].Value).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     private static TicketListItemDto TicketRow(Ticket t) => new(t.Id, t.Number, t.Title, t.Status, t.Priority, t.Assignee?.UserId,
-        t.Assignee?.User.FullName, t.DueDate, t.FoundVersion, t.CreatedAt, t.Version);
+        t.Assignee?.User.FullName, t.DueDate, t.FoundVersion, t.CreatedAt, t.Version, t.ReporterId, t.Reporter.FullName);
 
     private static List<ProjectRole> DisplayRoles(List<ProjectRole> roles, bool isLeader) =>
         isLeader ? [ProjectRole.Leader, ..roles] : roles.ToList();
