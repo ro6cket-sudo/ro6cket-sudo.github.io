@@ -1,6 +1,7 @@
 const invitationsSection = document.getElementById("invitations-section");
 const invitationsTitle = document.getElementById("invitations-title");
 const invitationsList = document.getElementById("invitations-list");
+const projectsSection = document.getElementById("projects-section");
 const projectsList = document.getElementById("projects-list");
 const emptyProjects = document.getElementById("projects-empty");
 
@@ -16,6 +17,7 @@ bindDialog(
         document.getElementById("cancel-create-project")
     ]
 );
+bindDialog(createDialog, document.getElementById("open-create-first-project"), []);
 
 function renderInvites(invites) {
     invitationsTitle.textContent = `Входящие приглашения (${invites.length})`;
@@ -53,6 +55,7 @@ function renderInvites(invites) {
 }
 
 function renderProjects(projects) {
+    projectsSection.hidden = projects.length === 0;
     emptyProjects.hidden = projects.length > 0;
     if (projects.length === 0) {
         projectsList.replaceChildren();
@@ -73,7 +76,7 @@ function renderProjects(projects) {
                 <p>${escapeHtml(project.description || "Без описания")}</p>
                 <p class="repo-info">Git Remote: ${escapeHtml(project.gitRemoteUrl)} | Релиз: ${escapeHtml(project.softwareVersion)}</p>
                 <footer class="project-footer">
-                    <small>Открытых тикетов: ${escapeHtml(project.openTicketsCount)}</small>
+                    <small>Участников: ${escapeHtml(project.membersCount)} · Тикетов: ${escapeHtml(project.totalTicketsCount)} (открытых: ${escapeHtml(project.openTicketsCount)})</small>
                     <a href="SCREEN_TICKET_REGISTRY.html?projectId=${encodeURIComponent(project.id)}">Перейти к тикетам →</a>
                 </footer>
             </article>

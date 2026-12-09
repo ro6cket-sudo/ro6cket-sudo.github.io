@@ -13,11 +13,18 @@ const content = document.querySelector("main");
 const createButton = get("open-create-ticket");
 const createForm = get("create-ticket-form");
 const createDialog = get("create-ticket-dialog");
+const paginationControls = get("pagination-controls");
+const prevPageBtn = get("prev-page");
+const nextPageBtn = get("next-page");
+const pageIndicator = get("page-indicator");
 const takeTicket = createCommandSender();
 
 let project;
 let roles = [];
 let tickets = [];
+let currentPage = 1;
+let pageSize = 4;
+let totalCount = 0;
 let refreshNumber = 0;
 let searchTimer;
 
@@ -41,10 +48,23 @@ function renderAssigneeOptions(members) {
 }
 
 function renderTickets(hasFilters) {
-    const noTickets = !tickets.length && !hasFilters;
+    const noTickets = !totalCount && !hasFilters;
     content.classList.toggle("registry-empty", noTickets);
     empty.hidden = !noTickets;
-    resultCount.textContent = "Показано " + tickets.length + " тикетов";
+
+    if (totalCount === 0) {
+        resultCount.textContent = "Показано 0 тикетов";
+        paginationControls.hidden = true;
+    } else {
+        const from = (currentPage - 1) * pageSize + 1;
+        const to = Math.min(totalCount, from + tickets.length - 1);
+        const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+        resultCount.textContent = `Показаны ${from}–${to} из ${totalCount}`;
+        paginationControls.hidden = totalPages <= 1;
+        pageIndicator.textContent = `Стр. ${currentPage} из ${totalPages}`;
+        prevPageBtn.disabled = currentPage <= 1;
+        nextPageBtn.disabled = currentPage >= totalPages;
+    }
 
     if (!tickets.length) {
         tbody.innerHTML = noTickets ? "" :
@@ -62,7 +82,7 @@ function renderTickets(hasFilters) {
         return '<tr class="' + rowClass + '">' +
             '<td class="cell number-cell"><b>#BUG-' + escapeHtml(ticket.ticketNumber) + '</b></td>' +
             '<td class="cell"><strong class="row-title">' + escapeHtml(ticket.title) + '</strong>' +
-            '<small class="row-subtitle">Версия: ' + escapeHtml(ticket.discoveryVersion) + '</small></td>' +
+            '<small class="row-subtitle">Автор: ' + escapeHtml(ticket.authorName || "—") + ' · Версия: ' + escapeHtml(ticket.discoveryVersion) + '</small></td>' +
             '<td class="cell"><span class="badge">' + escapeHtml(STATUS_LABELS[ticket.status] || ticket.status) + '</span></td>' +
             '<td class="cell">' + escapeHtml(ticket.priority) + '</td>' +
             '<td class="cell">' + escapeHtml(ticket.assigneeName || "Не назначен") + '</td>' +
@@ -75,6 +95,7 @@ function renderTickets(hasFilters) {
 function showListError(error) {
     content.classList.remove("registry-empty");
     empty.hidden = true;
+    paginationControls.hidden = true;
     tbody.innerHTML = '<tr><td colspan="7" class="response-status">' + escapeHtml(error.message) + '</td></tr>';
     resultCount.textContent = "";
 }
@@ -88,12 +109,22 @@ async function fetchTickets() {
     }
     const search = searchInput.value.trim();
     if (search) params.set("q", search);
+    const hasFilters = params.size > 0;
+    params.set("page", String(currentPage));
 
     try {
-        const result = await apiRequest(ticketsRoute() + (params.size ? "?" + params : ""));
+        const result = await apiRequest(ticketsRoute() + "/page?" + params);
         if (request !== refreshNumber) return;
-        tickets = result;
-        renderTickets(params.size > 0);
+        tickets = result.items || [];
+        currentPage = result.page || 1;
+        pageSize = result.pageSize || 4;
+        totalCount = result.totalCount ?? tickets.length;
+        if (totalCount > 0 && tickets.length === 0 && currentPage > 1) {
+            currentPage = Math.max(1, Math.ceil(totalCount / pageSize));
+            await fetchTickets();
+            return;
+        }
+        renderTickets(hasFilters);
     } catch (error) {
         if (request === refreshNumber) showListError(error);
     }
@@ -101,14 +132,29 @@ async function fetchTickets() {
 
 for (const filter of Object.values(filters)) {
     filter.addEventListener("change", () => {
+        currentPage = 1;
         if (project) fetchTickets();
     });
 }
 searchInput.addEventListener("input", () => {
     if (!project) return;
+    currentPage = 1;
     clearTimeout(searchTimer);
     refreshNumber++;
     searchTimer = setTimeout(fetchTickets, 200);
+});
+prevPageBtn.addEventListener("click", () => {
+    if (project && currentPage > 1) {
+        currentPage--;
+        fetchTickets();
+    }
+});
+nextPageBtn.addEventListener("click", () => {
+    const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+    if (project && currentPage < totalPages) {
+        currentPage++;
+        fetchTickets();
+    }
 });
 
 tbody.addEventListener("click", async event => {
@@ -141,6 +187,7 @@ bindCommandForm(createForm, async (data, send) => {
     });
     createForm.reset();
     createDialog.close();
+    currentPage = 1;
     for (const filter of Object.values(filters)) filter.value = "";
     searchInput.value = "";
     await fetchTickets();
