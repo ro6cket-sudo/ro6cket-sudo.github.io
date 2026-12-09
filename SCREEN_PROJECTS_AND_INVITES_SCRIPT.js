@@ -2,6 +2,7 @@ const invitationsSection = document.getElementById("invitations-section");
 const invitationsTitle = document.getElementById("invitations-title");
 const invitationsList = document.getElementById("invitations-list");
 const projectsList = document.getElementById("projects-list");
+const activeProjects = document.getElementById("active-projects");
 const emptyProjects = document.getElementById("projects-empty");
 
 const createDialog = document.getElementById("create-project-dialog");
@@ -16,6 +17,7 @@ bindDialog(
         document.getElementById("cancel-create-project")
     ]
 );
+document.getElementById("create-first-project").addEventListener("click", () => createDialog.showModal());
 
 function renderInvites(invites) {
     invitationsTitle.textContent = `Входящие приглашения (${invites.length})`;
@@ -52,9 +54,14 @@ function renderInvites(invites) {
     }).join("");
 }
 
-function renderProjects(projects) {
-    emptyProjects.hidden = projects.length > 0;
-    if (projects.length === 0) {
+function renderProjects(projects, hasInvites) {
+    const empty = projects.length === 0;
+    activeProjects.hidden = empty;
+    emptyProjects.hidden = !empty;
+    if (empty) {
+        document.getElementById("projects-empty-message").textContent = hasInvites
+            ? "У вас пока нет активных проектов."
+            : "У вас пока нет проектов и приглашений.";
         projectsList.replaceChildren();
         return;
     }
@@ -87,7 +94,7 @@ async function refreshDashboard() {
         apiRequest("/projects")
     ]);
     renderInvites(invites || []);
-    renderProjects(projects || []);
+    renderProjects(projects || [], Boolean(invites?.length));
 }
 
 invitationsList.addEventListener("click", async (event) => {
@@ -134,6 +141,8 @@ async function init() {
     try {
         await Promise.all([loadCurrentUser(), refreshDashboard()]);
     } catch (error) {
+        activeProjects.hidden = false;
+        emptyProjects.hidden = true;
         projectsList.innerHTML = `<p class="response-status">Не удалось загрузить данные: ${escapeHtml(error.message)}</p>`;
     }
 }
