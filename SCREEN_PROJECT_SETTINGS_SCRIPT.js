@@ -92,7 +92,7 @@ function renderMembers(isLeader) {
         let actions = "";
         if (isLeader) {
             actions = self
-                ? tableButton("Передать руководство", "transfer", "transfer-button") + tableButton("Изменить свои роли", "own-roles")
+                ? tableButton("Передать руководство", "transfer", "") + tableButton("Изменить свои роли", "own-roles")
                 : tableButton("Изменить роли", "roles") + tableButton("Исключить", "exclude");
         }
         return '<tr data-user="' + escapeHtml(member.userId) + '">' +

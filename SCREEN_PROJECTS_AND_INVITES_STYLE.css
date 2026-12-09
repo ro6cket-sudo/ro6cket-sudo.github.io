@@ -352,9 +352,11 @@
 
 .settings-table {
     width: 100%;
+    min-width: 760px;
+    table-layout: fixed;
     border-collapse: collapse;
     text-align: left;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
 }
 
 .settings-table th {
@@ -371,39 +373,45 @@
     border-top: 1px solid #2a2a2a;
 }
 
-.members-table,
-.invites-table {
-    table-layout: fixed;
-    width: 870px;
+.settings-table th,
+.settings-table td {
+    box-sizing: border-box;
+    padding: 8px 12px;
 }
 
-:is(.members-table, .invites-table) th,
-:is(.members-table, .invites-table) td {
-    padding: 0 15px;
+.settings-table th:nth-child(1) {
+    width: 7%;
 }
 
-:is(.members-table, .invites-table) th:nth-child(1) {
-    width: 73px;
+.settings-table th:nth-child(2) {
+    width: 28%;
 }
 
-:is(.members-table, .invites-table) th:nth-child(2) {
-    width: 273px;
+.settings-table th:nth-child(3) {
+    width: 11%;
 }
 
-:is(.members-table, .invites-table) th:nth-child(3) {
-    width: 62px;
+.settings-table th:nth-child(4) {
+    width: 11%;
 }
 
-:is(.members-table, .invites-table) th:nth-child(4) {
-    width: 93px;
+.settings-table th:nth-child(5) {
+    width: 14%;
 }
 
-:is(.members-table, .invites-table) th:nth-child(5) {
-    width: 113px;
+.settings-table .actions {
+    flex-wrap: wrap;
 }
 
-:is(.members-table, .invites-table) th:nth-child(6) {
-    width: 256px;
+.settings-table .button,
+.ticket-table .row-actions .button {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    padding-block: 4px;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
 .settings-table tbody tr:nth-child(even) {
@@ -424,10 +432,6 @@
     color: #d4d4d4;
     font-size: 10px;
     font-weight: bold;
-}
-
-.transfer-button {
-    min-width: 210px;
 }
 
 .settings-table-footer {

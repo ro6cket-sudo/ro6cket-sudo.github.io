@@ -226,9 +226,15 @@ a:focus-visible, button:focus-visible {
 
 .content-header {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
     gap: 12px;
+}
+
+.content-header h1 {
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .create-button {
