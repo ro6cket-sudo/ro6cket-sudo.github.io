@@ -391,14 +391,16 @@ async function resolveDuplicate(number) {
 }
 
 bindDialog(get("review-dialog"), null, [get("close-review-dialog"), get("cancel-review-dialog")]);
+reviewForm.elements.namedItem("attachments").accept = ATTACHMENT_ACCEPT;
 reviewForm.elements.namedItem("resolution").addEventListener("change", updateReviewFields);
 bindTicketForm(reviewForm, "/submissions", "POST", async data => {
     const resolution = data.get("resolution");
+    const files = await encodeFiles(data.getAll("attachments"));
     if (resolution === "Fixed") {
-        return { resolution, releaseVersion: data.get("releaseVersion").trim(), mergeRequestUrl: data.get("mergeRequestUrl").trim() };
+        return { resolution, releaseVersion: data.get("releaseVersion").trim(), mergeRequestUrl: data.get("mergeRequestUrl").trim(), files };
     }
     const originalTicketId = resolution === "Duplicate" ? await resolveDuplicate(data.get("originalTicketNumber")) : null;
-    return { resolution, originalTicketId, justification: data.get("justification").trim() };
+    return { resolution, originalTicketId, justification: data.get("justification").trim(), files };
 }, "Результат отправлен на ревью.");
 
 rejectForm.elements.namedItem("attachments").accept = ATTACHMENT_ACCEPT;

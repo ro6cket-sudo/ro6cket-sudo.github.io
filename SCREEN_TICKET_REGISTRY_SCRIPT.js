@@ -6,8 +6,14 @@ const searchInput = get("search-input");
 const filters = {
     status: get("status-filter"),
     priority: get("priority-filter"),
-    assignee: get("assignee-filter")
+    assignee: get("assignee-filter"),
+    deadline: get("deadline-filter"),
+    from: get("deadline-from"),
+    to: get("deadline-to"),
+    sort: get("sort-filter"),
+    direction: get("direction-filter")
 };
+const deadlineRange = get("deadline-range");
 const empty = document.querySelector(".tickets-empty");
 const content = document.querySelector("main");
 const createButton = get("open-create-ticket");
@@ -105,11 +111,19 @@ async function fetchTickets() {
     const request = ++refreshNumber;
     const params = new URLSearchParams();
     for (const [parameter, control] of Object.entries(filters)) {
-        if (control.value) params.set(parameter, control.value);
+        if (!control.value) continue;
+        if (parameter === "deadline" && control.value === "range" && !filters.from.value && !filters.to.value) {
+            continue;
+        }
+        if ((parameter === "from" || parameter === "to") && filters.deadline.value !== "range") {
+            continue;
+        }
+        params.set(parameter, control.value);
     }
     const search = searchInput.value.trim();
     if (search) params.set("q", search);
-    const hasFilters = params.size > 0;
+    const hasFilters = Boolean(search || filters.status.value || filters.priority.value || filters.assignee.value ||
+        (filters.deadline.value && (filters.deadline.value !== "range" || filters.from.value || filters.to.value)));
     params.set("page", String(currentPage));
 
     try {
@@ -132,6 +146,7 @@ async function fetchTickets() {
 
 for (const filter of Object.values(filters)) {
     filter.addEventListener("change", () => {
+        deadlineRange.hidden = filters.deadline.value !== "range";
         currentPage = 1;
         if (project) fetchTickets();
     });
@@ -188,7 +203,15 @@ bindCommandForm(createForm, async (data, send) => {
     createForm.reset();
     createDialog.close();
     currentPage = 1;
-    for (const filter of Object.values(filters)) filter.value = "";
+    filters.status.value = "";
+    filters.priority.value = "";
+    filters.assignee.value = "";
+    filters.deadline.value = "";
+    filters.from.value = "";
+    filters.to.value = "";
+    filters.sort.value = "id";
+    filters.direction.value = "desc";
+    deadlineRange.hidden = true;
     searchInput.value = "";
     await fetchTickets();
 });
