@@ -30,7 +30,10 @@ public sealed class TrackerDb(DbContextOptions<TrackerDb> options) : DbContext(o
         var sessions = model.Entity<UserSession>();
         sessions.HasIndex(x => x.TokenHash).IsUnique();
         sessions.HasIndex(x => x.UserId);
-        sessions.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        sessions.HasOne(x => x.User)
+            .WithMany()
+            .HasForeignKey(x => x.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         var projects = model.Entity<Project>();
         projects.HasIndex(x => x.NameKey).IsUnique();
@@ -41,13 +44,22 @@ public sealed class TrackerDb(DbContextOptions<TrackerDb> options) : DbContext(o
             """cardinality("Roles") BETWEEN 1 AND 2 AND "Roles" <@ ARRAY[1, 2]"""));
         members.HasAlternateKey(x => new { x.ProjectId, x.Id });
         members.HasIndex(x => new { x.ProjectId, x.UserId }).IsUnique().HasFilter("\"LeftAt\" IS NULL");
-        members.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.NoAction);
+        members.HasOne(x => x.User)
+            .WithMany()
+            .HasForeignKey(x => x.UserId)
+            .OnDelete(DeleteBehavior.NoAction);
         members.HasOne<Project>().WithMany(x => x.Members).HasForeignKey(x => x.ProjectId);
 
         var invites = model.Entity<Invitation>();
         invites.HasOne(x => x.Project).WithMany().HasForeignKey(x => x.ProjectId);
-        invites.HasOne(x => x.Sender).WithMany().HasForeignKey(x => x.SenderId).OnDelete(DeleteBehavior.NoAction);
-        invites.HasOne(x => x.Recipient).WithMany().HasForeignKey(x => x.RecipientId).OnDelete(DeleteBehavior.NoAction);
+        invites.HasOne(x => x.Sender)
+            .WithMany()
+            .HasForeignKey(x => x.SenderId)
+            .OnDelete(DeleteBehavior.NoAction);
+        invites.HasOne(x => x.Recipient)
+            .WithMany()
+            .HasForeignKey(x => x.RecipientId)
+            .OnDelete(DeleteBehavior.NoAction);
         invites.HasIndex(x => new { x.ProjectId, x.RecipientId }).IsUnique().HasFilter("\"Status\" = 0");
         invites.ToTable(t =>
         {
@@ -60,12 +72,22 @@ public sealed class TrackerDb(DbContextOptions<TrackerDb> options) : DbContext(o
         tickets.HasIndex(x => new { x.ProjectId, x.Number }).IsUnique();
         tickets.Property(x => x.Version).IsConcurrencyToken();
         tickets.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId);
-        tickets.HasOne(x => x.Reporter).WithMany().HasForeignKey(x => x.ReporterId).OnDelete(DeleteBehavior.NoAction);
-        tickets.HasOne(x => x.Assignee).WithMany().HasForeignKey(x => new { x.ProjectId, x.AssigneeMembershipId })
+        tickets.HasOne(x => x.Reporter)
+            .WithMany()
+            .HasForeignKey(x => x.ReporterId)
+            .OnDelete(DeleteBehavior.NoAction);
+        tickets.HasOne(x => x.Assignee)
+            .WithMany()
+            .HasForeignKey(x => new { x.ProjectId, x.AssigneeMembershipId })
             .HasPrincipalKey(x => new { x.ProjectId, x.Id }).OnDelete(DeleteBehavior.NoAction);
-        tickets.HasOne<Ticket>().WithMany().HasForeignKey(x => new { x.ProjectId, x.CanonicalOriginalId })
+        tickets.HasOne<Ticket>()
+            .WithMany()
+            .HasForeignKey(x => new { x.ProjectId, x.CanonicalOriginalId })
             .HasPrincipalKey(x => new { x.ProjectId, x.Id }).OnDelete(DeleteBehavior.NoAction);
-        tickets.HasOne<UserAccount>().WithMany().HasForeignKey(x => x.DeadlineSetById).OnDelete(DeleteBehavior.NoAction);
+        tickets.HasOne<UserAccount>()
+            .WithMany()
+            .HasForeignKey(x => x.DeadlineSetById)
+            .OnDelete(DeleteBehavior.NoAction);
         tickets.ToTable(t =>
         {
             t.HasCheckConstraint("CK_Ticket_Assignment", "\"Status\" NOT IN (1, 2) OR \"AssigneeMembershipId\" IS NOT NULL");
@@ -74,11 +96,18 @@ public sealed class TrackerDb(DbContextOptions<TrackerDb> options) : DbContext(o
         });
 
         var submissions = model.Entity<Submission>();
-        submissions.HasOne<Ticket>().WithMany(x => x.Submissions).HasForeignKey(x => new { x.ProjectId, x.TicketId })
+        submissions.HasOne<Ticket>()
+            .WithMany(x => x.Submissions)
+            .HasForeignKey(x => new { x.ProjectId, x.TicketId })
             .HasPrincipalKey(x => new { x.ProjectId, x.Id });
-        submissions.HasOne<Ticket>().WithMany().HasForeignKey(x => new { x.ProjectId, x.SelectedDuplicateId })
+        submissions.HasOne<Ticket>()
+            .WithMany()
+            .HasForeignKey(x => new { x.ProjectId, x.SelectedDuplicateId })
             .HasPrincipalKey(x => new { x.ProjectId, x.Id }).OnDelete(DeleteBehavior.NoAction);
-        submissions.HasOne<UserAccount>().WithMany().HasForeignKey(x => x.AuthorId).OnDelete(DeleteBehavior.NoAction);
+        submissions.HasOne<UserAccount>()
+            .WithMany()
+            .HasForeignKey(x => x.AuthorId)
+            .OnDelete(DeleteBehavior.NoAction);
         submissions.HasIndex(x => new { x.TicketId, x.AttemptNo }).IsUnique();
         submissions.HasIndex(x => x.TicketId).IsUnique().HasFilter("\"State\" IN (0, 1)");
         submissions.ToTable(t => t.HasCheckConstraint("CK_Submission_Result",
@@ -91,37 +120,76 @@ public sealed class TrackerDb(DbContextOptions<TrackerDb> options) : DbContext(o
             """));
 
         var decisions = model.Entity<ReviewDecision>();
-        decisions.HasOne<Submission>().WithOne(x => x.Decision).HasForeignKey<ReviewDecision>(x => x.SubmissionId);
-        decisions.HasOne<UserAccount>().WithMany().HasForeignKey(x => x.ReviewerId).OnDelete(DeleteBehavior.NoAction);
+        decisions.HasOne<Submission>()
+            .WithOne(x => x.Decision)
+            .HasForeignKey<ReviewDecision>(x => x.SubmissionId);
+        decisions.HasOne<UserAccount>()
+            .WithMany()
+            .HasForeignKey(x => x.ReviewerId)
+            .OnDelete(DeleteBehavior.NoAction);
         decisions.ToTable(t => t.HasCheckConstraint("CK_Review_Remark", "\"Accepted\" OR nullif(btrim(\"Remark\"), '') IS NOT NULL"));
 
         var comments = model.Entity<Comment>();
         comments.HasOne<Ticket>().WithMany().HasForeignKey(x => x.TicketId);
-        comments.HasOne(x => x.Author).WithMany().HasForeignKey(x => x.AuthorId).OnDelete(DeleteBehavior.NoAction);
+        comments.HasOne(x => x.Author)
+            .WithMany()
+            .HasForeignKey(x => x.AuthorId)
+            .OnDelete(DeleteBehavior.NoAction);
         comments.HasMany(x => x.Mentions).WithMany().UsingEntity("CommentMentions");
 
         var history = model.Entity<AuditEvent>();
         history.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId);
-        history.HasOne<Ticket>().WithMany().HasForeignKey(x => x.TicketId).OnDelete(DeleteBehavior.NoAction);
-        history.HasOne<UserAccount>().WithMany().HasForeignKey(x => x.ActorId).OnDelete(DeleteBehavior.NoAction);
-        history.HasOne<Submission>().WithMany().HasForeignKey(x => x.RelatedAttemptId).OnDelete(DeleteBehavior.NoAction);
+        history.HasOne<Ticket>()
+            .WithMany()
+            .HasForeignKey(x => x.TicketId)
+            .OnDelete(DeleteBehavior.NoAction);
+        history.HasOne<UserAccount>()
+            .WithMany()
+            .HasForeignKey(x => x.ActorId)
+            .OnDelete(DeleteBehavior.NoAction);
+        history.HasOne<Submission>()
+            .WithMany()
+            .HasForeignKey(x => x.RelatedAttemptId)
+            .OnDelete(DeleteBehavior.NoAction);
         history.Property(x => x.OldValue).HasColumnType("jsonb");
         history.Property(x => x.NewValue).HasColumnType("jsonb");
 
         var notifications = model.Entity<Notification>();
-        notifications.HasOne<UserAccount>().WithMany().HasForeignKey(x => x.RecipientId).OnDelete(DeleteBehavior.NoAction);
+        notifications.HasOne<UserAccount>()
+            .WithMany()
+            .HasForeignKey(x => x.RecipientId)
+            .OnDelete(DeleteBehavior.NoAction);
         notifications.HasIndex(x => new { x.RecipientId, x.EventId }).IsUnique();
         notifications.HasIndex(x => new { x.RecipientId, x.CreatedAt });
-        model.Entity<EmailDelivery>().HasOne<Notification>().WithOne().HasForeignKey<EmailDelivery>(x => x.NotificationId);
+        model.Entity<EmailDelivery>().HasOne<Notification>()
+            .WithOne()
+            .HasForeignKey<EmailDelivery>(x => x.NotificationId);
         model.Entity<EmailDelivery>().HasIndex(x => new { x.State, x.NextAttemptAt });
 
         var attachments = model.Entity<Attachment>();
-        attachments.HasOne<Ticket>().WithMany().HasForeignKey(x => x.TicketId).OnDelete(DeleteBehavior.Cascade);
-        attachments.HasOne<Comment>().WithMany().HasForeignKey(x => x.CommentId).OnDelete(DeleteBehavior.Cascade);
-        attachments.HasOne<Submission>().WithMany().HasForeignKey(x => x.SubmissionId).OnDelete(DeleteBehavior.Cascade);
-        attachments.HasOne<ReviewDecision>().WithMany().HasForeignKey(x => x.ReviewDecisionId).OnDelete(DeleteBehavior.Cascade);
-        attachments.HasOne<UserAccount>().WithMany().HasForeignKey(x => x.UploadedById).OnDelete(DeleteBehavior.NoAction);
-        attachments.HasOne(x => x.Content).WithOne().HasForeignKey<AttachmentContent>(x => x.Id);
+        attachments.HasOne<Ticket>()
+            .WithMany()
+            .HasForeignKey(x => x.TicketId)
+            .OnDelete(DeleteBehavior.Cascade);
+        attachments.HasOne<Comment>()
+            .WithMany()
+            .HasForeignKey(x => x.CommentId)
+            .OnDelete(DeleteBehavior.Cascade);
+        attachments.HasOne<Submission>()
+            .WithMany()
+            .HasForeignKey(x => x.SubmissionId)
+            .OnDelete(DeleteBehavior.Cascade);
+        attachments.HasOne<ReviewDecision>()
+            .WithMany()
+            .HasForeignKey(x => x.ReviewDecisionId)
+            .OnDelete(DeleteBehavior.Cascade);
+        attachments.HasOne<UserAccount>()
+            .WithMany()
+            .HasForeignKey(x => x.UploadedById)
+            .OnDelete(DeleteBehavior.NoAction);
+        attachments.HasOne(x => x.Content)
+            .WithOne()
+            .HasForeignKey<AttachmentContent>(x => x.Id);
         attachments.ToTable(t =>
         {
             t.HasCheckConstraint("CK_Attachment_OneOwner",

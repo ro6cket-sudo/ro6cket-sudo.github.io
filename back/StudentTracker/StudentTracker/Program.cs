@@ -15,6 +15,7 @@ builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 
 
 var connection = builder.Configuration.GetConnectionString("StudentTracker")
     ?? throw new InvalidOperationException("Set ConnectionStrings__StudentTracker to a PostgreSQL connection string.");
+
 builder.Services.AddDbContext<TrackerDb>(options => options.UseNpgsql(connection));
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddOpenApi();
@@ -35,6 +36,7 @@ builder.Services.AddAuthentication(combinedAuthScheme)
     .AddScheme<AuthenticationSchemeOptions, TrackerAuthentication>(
         TrackerAuthentication.SchemeName,
         _ => { });
+
 builder.Services.AddAuthorization();
 
 builder.Services.AddScoped<IPasswordHasher<UserAccount>, PasswordHasher<UserAccount>>();

@@ -6,12 +6,18 @@ namespace StudentTracker.Services;
 
 public sealed class DuplicateResolver(TrackerDb db, NotificationService events)
 {
-    public async Task<Ticket> ResolveOriginal(Guid projectId, Guid reviewedTicketId, Guid candidate, CancellationToken ct)
+    public async Task<Ticket> ResolveOriginal(
+        Guid projectId,
+        Guid reviewedTicketId,
+        Guid candidate,
+        CancellationToken ct
+    )
     {
         var visited = new HashSet<Guid> { reviewedTicketId };
         while (visited.Add(candidate))
         {
-            var original = await db.Tickets.SingleOrDefaultAsync(t => t.Id == candidate && t.ProjectId == projectId, ct)
+            var original = await db.Tickets
+                .SingleOrDefaultAsync(t => t.Id == candidate && t.ProjectId == projectId, ct)
                 ?? throw TrackerRules.Conflict("Исходный тикет отсутствует в проекте.");
             if (original.CanonicalOriginalId is not Guid next)
                 return original;
@@ -20,12 +26,21 @@ public sealed class DuplicateResolver(TrackerDb db, NotificationService events)
         throw TrackerRules.Conflict("Подтверждение дубликата создаёт циклическую ссылку.");
     }
 
-    public async Task<Ticket> AcceptAndNormalize(UserAccount actor, Project project, Ticket ticket, Submission attempt,
-        ReviewDecision decision, DateTime now, CancellationToken ct)
+    public async Task<Ticket> AcceptAndNormalize(
+        UserAccount actor,
+        Project project,
+        Ticket ticket,
+        Submission attempt,
+        ReviewDecision decision,
+        DateTime now,
+        CancellationToken ct
+    )
     {
         var original = await ResolveOriginal(project.Id, ticket.Id, attempt.SelectedDuplicateId!.Value, ct);
         ticket.Accept(attempt, decision, original.Id);
-        var incoming = await db.Tickets.Where(t => t.ProjectId == project.Id && t.CanonicalOriginalId == ticket.Id).ToListAsync(ct);
+        var incoming = await db.Tickets
+            .Where(t => t.ProjectId == project.Id && t.CanonicalOriginalId == ticket.Id)
+            .ToListAsync(ct);
         foreach (var duplicate in incoming)
         {
             duplicate.NormalizeOriginal(original.Id);

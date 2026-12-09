@@ -7,10 +7,21 @@ using StudentTracker.Models.DTOs;
 namespace StudentTracker.Services;
 
 public sealed class TicketService(
-    TrackerDb db, ProjectPolicy policy, DuplicateResolver duplicates, AttachmentService attachments,
-    NotificationService events, CommandExecutor commands)
+    TrackerDb db,
+    ProjectPolicy policy,
+    DuplicateResolver duplicates,
+    AttachmentService attachments,
+    NotificationService events,
+    CommandExecutor commands
+)
 {
-    public Task<TicketDetailsDto> Create(UserAccount actor, Guid projectId, CreateIssueRequest request, string? key, CancellationToken ct) =>
+    public Task<TicketDetailsDto> Create(
+        UserAccount actor,
+        Guid projectId,
+        CreateIssueRequest request,
+        string? key,
+        CancellationToken ct
+    ) =>
         commands.Run(actor.Id, $"ticket.create/{projectId}", request, key, async now =>
         {
             var project = await policy.Load(projectId, ct);
@@ -19,8 +30,13 @@ public sealed class TicketService(
             var title = TrackerRules.Text(request.Title, "Название тикета", 120);
             var ticket = new Ticket
             {
-                ProjectId = projectId, Number = project.AllocateTicketNumber(), CreatedAt = now, ReporterId = actor.Id,
-                Reporter = actor, Title = title, TitleSearch = title.ToUpperInvariant(),
+                ProjectId = projectId,
+                Number = project.AllocateTicketNumber(),
+                CreatedAt = now,
+                ReporterId = actor.Id,
+                Reporter = actor,
+                Title = title,
+                TitleSearch = title.ToUpperInvariant(),
                 Steps = TrackerRules.Text(request.ReproductionSteps, "Шаги воспроизведения", 10000),
                 Actual = TrackerRules.Text(request.Actual, "Фактический результат", 4000),
                 Expected = TrackerRules.Text(request.Expected, "Ожидаемый результат", 4000),
@@ -40,7 +56,13 @@ public sealed class TicketService(
             return ProjectQueries.CardDetails(ticket, files, [], [ProjectQueries.HistoryEntry(entry)], []);
         }, ct);
 
-    public Task<CommandResult> Assign(UserAccount actor, Guid id, AssignTicketRequest request, string? key, CancellationToken ct) =>
+    public Task<CommandResult> Assign(
+        UserAccount actor,
+        Guid id,
+        AssignTicketRequest request,
+        string? key,
+        CancellationToken ct
+    ) =>
         Change(actor, id, "assign", request, request.Version, key, async (ticket, project, now) =>
         {
             policy.RequireTesterOrLeader(actor.Id, project);
@@ -64,8 +86,14 @@ public sealed class TicketService(
             return "Исполнитель назначен. Тикет остаётся в статусе «Новый».";
         }, ct);
 
-    public Task<CommandResult> Start(UserAccount actor, Guid id, StartTicketRequest request, bool take, string? key,
-        CancellationToken ct) =>
+    public Task<CommandResult> Start(
+        UserAccount actor,
+        Guid id,
+        StartTicketRequest request,
+        bool take,
+        string? key,
+        CancellationToken ct
+    ) =>
         Change(actor, id, take ? "take" : "start", request, request.Version, key, (ticket, project, now) =>
         {
             var member = policy.RequireDeveloper(actor.Id, project);
@@ -87,7 +115,13 @@ public sealed class TicketService(
             return Task.FromResult("Тикет в работе.");
         }, ct);
 
-    public Task<CommandResult> ChangePriority(UserAccount actor, Guid id, PriorityRequest request, string? key, CancellationToken ct) =>
+    public Task<CommandResult> ChangePriority(
+        UserAccount actor,
+        Guid id,
+        PriorityRequest request,
+        string? key,
+        CancellationToken ct
+    ) =>
         Change(actor, id, "priority", request, request.Version, key, (ticket, project, now) =>
         {
             policy.RequireTesterOrLeader(actor.Id, project);
@@ -109,7 +143,13 @@ public sealed class TicketService(
             return Task.FromResult("Приоритет сохранён.");
         }, ct);
 
-    public Task<CommandResult> SetDeadline(UserAccount actor, Guid id, DeadlineRequest request, string? key, CancellationToken ct) =>
+    public Task<CommandResult> SetDeadline(
+        UserAccount actor,
+        Guid id,
+        DeadlineRequest request,
+        string? key,
+        CancellationToken ct
+    ) =>
         Change(actor, id, "deadline", request, request.Version, key, (ticket, project, now) =>
         {
             policy.RequireDeadlineEditor(actor.Id, project, ticket);
@@ -129,7 +169,13 @@ public sealed class TicketService(
             return Task.FromResult("Дедлайн сохранён.");
         }, ct);
 
-    public Task<SubmissionResult> Submit(UserAccount actor, Guid id, SubmitReviewRequest request, string? key, CancellationToken ct) =>
+    public Task<SubmissionResult> Submit(
+        UserAccount actor,
+        Guid id,
+        SubmitReviewRequest request,
+        string? key,
+        CancellationToken ct
+    ) =>
         commands.Run(actor.Id, $"ticket.submit/{id}", request, key, async now =>
         {
             var (ticket, project) = await Load(id, ct);
@@ -154,8 +200,14 @@ public sealed class TicketService(
             return ProjectQueries.SubmissionDetails(attempt, files, []);
         }, ct);
 
-    public Task<ReviewResult> Review(UserAccount actor, Guid id, Guid? attemptId, VerifyTicketRequest request, string? key,
-        CancellationToken ct) =>
+    public Task<ReviewResult> Review(
+        UserAccount actor,
+        Guid id,
+        Guid? attemptId,
+        VerifyTicketRequest request,
+        string? key,
+        CancellationToken ct
+    ) =>
         commands.Run(actor.Id, $"ticket.review/{id}/{attemptId}", request, key, async now =>
         {
             var (ticket, project) = await Load(id, ct);
@@ -175,8 +227,11 @@ public sealed class TicketService(
 
             var decision = new ReviewDecision
             {
-                SubmissionId = attempt.Id, ReviewerId = actor.Id, Accepted = request.Approved,
-                Remark = remark, DecidedAt = now
+                SubmissionId = attempt.Id,
+                ReviewerId = actor.Id,
+                Accepted = request.Approved,
+                Remark = remark,
+                DecidedAt = now
             };
             var old = Snapshot(ticket);
             Ticket? original = null;
@@ -197,7 +252,13 @@ public sealed class TicketService(
             return ProjectQueries.ReviewDetails(decision, files);
         }, ct);
 
-    public Task<TicketCommentDto> Comment(UserAccount actor, Guid id, AddCommentRequest request, string? key, CancellationToken ct) =>
+    public Task<TicketCommentDto> Comment(
+        UserAccount actor,
+        Guid id,
+        AddCommentRequest request,
+        string? key,
+        CancellationToken ct
+    ) =>
         commands.Run(actor.Id, $"ticket.comment/{id}", request, key, async now =>
         {
             var (ticket, project) = await Load(id, ct);
@@ -215,8 +276,16 @@ public sealed class TicketService(
             return ProjectQueries.CommentDetails(comment, files);
         }, ct);
 
-    private Task<CommandResult> Change<T>(UserAccount actor, Guid id, string operation, T request, long? version, string? key,
-        Func<Ticket, Project, DateTime, Task<string>> action, CancellationToken ct) =>
+    private Task<CommandResult> Change<T>(
+        UserAccount actor,
+        Guid id,
+        string operation,
+        T request,
+        long? version,
+        string? key,
+        Func<Ticket, Project, DateTime, Task<string>> action,
+        CancellationToken ct
+    ) =>
         commands.Run(actor.Id, $"ticket.{operation}/{id}", request, key, async now =>
         {
             var (ticket, project) = await Load(id, ct);
@@ -228,7 +297,10 @@ public sealed class TicketService(
 
     private async Task<(Ticket Ticket, Project Project)> Load(Guid id, CancellationToken ct)
     {
-        var ticket = await db.Tickets.Include(t => t.Assignee).Include(t => t.Submissions).SingleOrDefaultAsync(t => t.Id == id, ct)
+        var ticket = await db.Tickets
+            .Include(t => t.Assignee)
+            .Include(t => t.Submissions)
+            .SingleOrDefaultAsync(t => t.Id == id, ct)
             ?? throw TrackerRules.Missing("Тикет не найден.");
         commands.ScopeReplay(ticket.ProjectId);
         return (ticket, await policy.Load(ticket.ProjectId, ct));

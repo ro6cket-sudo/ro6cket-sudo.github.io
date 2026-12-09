@@ -26,15 +26,23 @@ public sealed class CommandExecutor(TrackerDb db, TimeProvider time)
         requiresMembership = requireMembership;
     }
 
-    public async Task<T> Run<T>(Guid actor, string operation, object? input, string? key,
-        Func<DateTime, Task<T>> action, CancellationToken ct)
+    public async Task<T> Run<T>(
+        Guid actor,
+        string operation,
+        object? input,
+        string? key,
+        Func<DateTime, Task<T>> action,
+        CancellationToken ct
+    )
     {
         if (key is { Length: > 160 } || key is not null && string.IsNullOrWhiteSpace(key))
             throw TrackerRules.Invalid("Некорректный Idempotency-Key.");
+
         projectId = null;
         requiresMembership = false;
 
         await using var tx = await db.Database.BeginTransactionAsync(ct);
+
         // All app writers acquire the same lock before reading state. The first implementation favors
         // consistent cross-aggregate commands and replay over parallel writes to independent projects.
         await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(314678219)", ct);
@@ -59,17 +67,23 @@ public sealed class CommandExecutor(TrackerDb db, TimeProvider time)
 
         var utc = time.GetUtcNow().UtcDateTime;
         var result = await action(utc.AddTicks(-(utc.Ticks % 10)));
+
         if (key is not null)
         {
             db.CommandReceipts.Add(new CommandReceipt
             {
-                ActorId = actor, Key = key, Fingerprint = fingerprint!, ProjectId = projectId,
+                ActorId = actor,
+                Key = key,
+                Fingerprint = fingerprint!,
+                ProjectId = projectId,
                 RequiresMembership = requiresMembership,
                 Result = JsonSerializer.Serialize(result, TrackerJson.Options)
             });
         }
+
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
+
         return result;
     }
 

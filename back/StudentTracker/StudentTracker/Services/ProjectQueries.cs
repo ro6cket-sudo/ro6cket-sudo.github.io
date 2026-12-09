@@ -6,11 +6,18 @@ using StudentTracker.Models.DTOs;
 
 namespace StudentTracker.Services;
 
-public sealed partial class ProjectQueries(TrackerDb db, ProjectPolicy policy, AttachmentService attachments, TimeProvider time)
+public sealed partial class ProjectQueries(
+    TrackerDb db,
+    ProjectPolicy policy,
+    AttachmentService attachments,
+    TimeProvider time
+)
 {
     public async Task<IReadOnlyList<ProjectListItemDto>> ProjectsOf(Guid actor, CancellationToken ct)
     {
-        var data = await db.Memberships.AsNoTracking().Where(m => m.UserId == actor && m.LeftAt == null)
+        var data = await db.Memberships
+            .AsNoTracking()
+            .Where(m => m.UserId == actor && m.LeftAt == null)
             .Join(db.Projects, m => m.ProjectId, p => p.Id, (m, p) => new
             {
                 p.Id, p.Name, p.Description, p.SoftwareVersion, p.GitRemoteUrl, m.Roles,
@@ -39,11 +46,16 @@ public sealed partial class ProjectQueries(TrackerDb db, ProjectPolicy policy, A
             .GroupBy(t => t.AssigneeMembershipId!.Value).Select(g => new { g.Key, Count = g.Count() })
             .ToDictionaryAsync(g => g.Key, g => g.Count, ct);
         return project.Members.Where(m => m.LeftAt is null).OrderByDescending(m => m.Id == project.LeaderMembershipId)
-            .ThenBy(m => m.User.FullName).Select(m => new ProjectMemberDto(m.UserId, m.User.Username, m.User.FullName,
+            .ThenBy(m => m.User.FullName)
+            .Select(m => new ProjectMemberDto(m.UserId, m.User.Username, m.User.FullName,
                 m.User.Email, DisplayRoles(m.Roles, m.Id == project.LeaderMembershipId), counts.GetValueOrDefault(m.Id), m.JoinedAt)).ToList();
     }
 
-    public async Task<IReadOnlyList<ProjectInviteDto>> Invitations(Guid actor, Guid? projectId, CancellationToken ct)
+    public async Task<IReadOnlyList<ProjectInviteDto>> Invitations(
+        Guid actor,
+        Guid? projectId,
+        CancellationToken ct
+    )
     {
         var now = time.GetUtcNow().UtcDateTime;
         var query = db.Invitations.AsNoTracking().Include(i => i.Project).Include(i => i.Recipient)
@@ -58,7 +70,13 @@ public sealed partial class ProjectQueries(TrackerDb db, ProjectPolicy policy, A
         return (await query.OrderByDescending(i => i.SentAt).ToListAsync(ct)).Select(i => InviteDetails(i, now)).ToList();
     }
 
-    public async Task<TicketPageDto> Tickets(Guid actor, Guid projectId, TicketFilters filters, bool paginated, CancellationToken ct)
+    public async Task<TicketPageDto> Tickets(
+        Guid actor,
+        Guid projectId,
+        TicketFilters filters,
+        bool paginated,
+        CancellationToken ct
+    )
     {
         policy.RequireMembership(actor, await policy.Load(projectId, ct));
         var query = db.Tickets.AsNoTracking()
@@ -128,13 +146,22 @@ public sealed partial class ProjectQueries(TrackerDb db, ProjectPolicy policy, A
     public async Task<TicketDetailsDto> Card(Guid actor, Guid id, CancellationToken ct)
     {
         await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead, ct);
-        var ticket = await db.Tickets.AsNoTracking().Include(t => t.Assignee).ThenInclude(m => m!.User)
+        var ticket = await db.Tickets
+            .AsNoTracking()
+            .Include(t => t.Assignee)
+            .ThenInclude(m => m!.User)
             .Include(t => t.Reporter).Include(t => t.Submissions).ThenInclude(a => a.Decision)
             .SingleOrDefaultAsync(t => t.Id == id, ct) ?? throw TrackerRules.Missing("Тикет не найден.");
         policy.RequireMembership(actor, await policy.Load(ticket.ProjectId, ct));
 
-        var comments = await db.Comments.AsNoTracking().Include(c => c.Author).Include(c => c.Mentions)
-            .Where(c => c.TicketId == id).OrderBy(c => c.CreatedAt).ThenBy(c => c.Id).ToListAsync(ct);
+        var comments = await db.Comments
+            .AsNoTracking()
+            .Include(c => c.Author)
+            .Include(c => c.Mentions)
+            .Where(c => c.TicketId == id)
+            .OrderBy(c => c.CreatedAt)
+            .ThenBy(c => c.Id)
+            .ToListAsync(ct);
         var commentIds = comments.Select(c => c.Id).ToArray();
         var submissionIds = ticket.Submissions.Select(s => s.Id).ToArray();
         var decisionIds = ticket.Submissions.Where(s => s.Decision is not null).Select(s => s.Decision!.Id).ToArray();
@@ -154,13 +181,17 @@ public sealed partial class ProjectQueries(TrackerDb db, ProjectPolicy policy, A
 
     public async Task<List<TicketHistoryItemDto>> History(Guid actor, Guid id, CancellationToken ct)
     {
-        var project = await db.Tickets.Where(t => t.Id == id).Select(t => (Guid?)t.ProjectId).SingleOrDefaultAsync(ct)
+        var project = await db.Tickets
+            .Where(t => t.Id == id)
+            .Select(t => (Guid?)t.ProjectId)
+            .SingleOrDefaultAsync(ct)
             ?? throw TrackerRules.Missing("Тикет не найден.");
         policy.RequireMembership(actor, await policy.Load(project, ct));
         return await HistoryRows(id, ct);
     }
 
-    public Task<FilesDownload> Attachment(Guid actor, Guid id, CancellationToken ct) => attachments.Download(actor, id, ct);
+    public Task<FilesDownload> Attachment(Guid actor, Guid id, CancellationToken ct) =>
+        attachments.Download(actor, id, ct);
 
     private async Task<List<TicketHistoryItemDto>> HistoryRows(Guid id, CancellationToken ct) =>
         (await db.History.AsNoTracking().Where(e => e.TicketId == id).OrderBy(e => e.OccurredAt)
@@ -178,8 +209,13 @@ public sealed partial class ProjectQueries(TrackerDb db, ProjectPolicy policy, A
             i.Status == InvitationStatus.Pending && !i.IsActive(now) ? nameof(InvitationStatus.Expired) : i.Status.ToString(),
             i.SentAt, i.Recipient.Username);
 
-    public static TicketDetailsDto CardDetails(Ticket t, IReadOnlyList<FileInfoDto> files, List<TicketCommentDto> comments,
-        List<TicketHistoryItemDto> history, IReadOnlyList<SubmissionResult> submissions) =>
+    public static TicketDetailsDto CardDetails(
+        Ticket t,
+        IReadOnlyList<FileInfoDto> files,
+        List<TicketCommentDto> comments,
+        List<TicketHistoryItemDto> history,
+        IReadOnlyList<SubmissionResult> submissions
+    ) =>
         new(t.Id, t.ProjectId, t.Number, t.Title, t.Steps, t.Status, t.Priority, t.FoundVersion,
             t.ReporterId, t.Reporter.FullName, t.Assignee?.UserId, t.Assignee?.User?.FullName, t.DueDate,
             files.Select(f => f.FileName).ToList(), comments, history, t.CreatedAt, t.Actual, t.Expected, t.DeadlineSetById,
@@ -193,8 +229,11 @@ public sealed partial class ProjectQueries(TrackerDb db, ProjectPolicy policy, A
         new(c.Id, c.AuthorId, c.Author.FullName, c.Text, files.Select(f => f.FileName).ToList(), c.CreatedAt,
             c.Mentions.Select(m => m.UserId).Order().ToList(), files);
 
-    public static SubmissionResult SubmissionDetails(Submission s, IReadOnlyList<FileInfoDto> files,
-        IReadOnlyList<FileInfoDto> reviewFiles) =>
+    public static SubmissionResult SubmissionDetails(
+        Submission s,
+        IReadOnlyList<FileInfoDto> files,
+        IReadOnlyList<FileInfoDto> reviewFiles
+    ) =>
         new(s.Id, s.AttemptNo, s.AuthorId, s.SubmittedAt, s.Kind, s.State, s.Reason, s.Release, s.ChangeUrl,
             s.SelectedDuplicateId, s.Decision is null ? null : ReviewDetails(s.Decision, reviewFiles), files,
             s.CancelReason, s.CancelledAt);

@@ -6,9 +6,19 @@ using StudentTracker.Models.DTOs;
 namespace StudentTracker.Services;
 
 public sealed class ProjectService(
-    TrackerDb db, ProjectPolicy policy, NotificationService events, ICredentialVerifier credentials, CommandExecutor commands)
+    TrackerDb db,
+    ProjectPolicy policy,
+    NotificationService events,
+    ICredentialVerifier credentials,
+    CommandExecutor commands
+)
 {
-    public Task<ProjectDetailsDto> Create(UserAccount actor, CreateProjectRequest request, string? key, CancellationToken ct) =>
+    public Task<ProjectDetailsDto> Create(
+        UserAccount actor,
+        CreateProjectRequest request,
+        string? key,
+        CancellationToken ct
+    ) =>
         commands.Run(actor.Id, "project.create", request, key, async now =>
         {
             var roles = TrackerRules.Roles(request.CreatorRoles);
@@ -22,7 +32,13 @@ public sealed class ProjectService(
             return ProjectQueries.ProjectDetails(project, 0);
         }, ct);
 
-    public Task<ProjectDetailsDto> Edit(UserAccount actor, Guid projectId, UpdateProjectRequest request, string? key, CancellationToken ct) =>
+    public Task<ProjectDetailsDto> Edit(
+        UserAccount actor,
+        Guid projectId,
+        UpdateProjectRequest request,
+        string? key,
+        CancellationToken ct
+    ) =>
         commands.Run(actor.Id, $"project.edit/{projectId}", request, key, async now =>
         {
             var project = await policy.Load(projectId, ct);
@@ -36,7 +52,13 @@ public sealed class ProjectService(
             return ProjectQueries.ProjectDetails(project, ticketCount);
         }, ct);
 
-    public Task<ProjectInviteDto> Invite(UserAccount actor, Guid projectId, InviteMemberRequest request, string? key, CancellationToken ct) =>
+    public Task<ProjectInviteDto> Invite(
+        UserAccount actor,
+        Guid projectId,
+        InviteMemberRequest request,
+        string? key,
+        CancellationToken ct
+    ) =>
         commands.Run(actor.Id, $"project.invite/{projectId}", request, key, async now =>
         {
             var project = await policy.Load(projectId, ct);
@@ -44,12 +66,14 @@ public sealed class ProjectService(
             var identity = TrackerRules.Text(request.Recipient ?? request.Email, "Email или никнейм", 320)
                 .TrimStart('@').ToLowerInvariant();
             commands.ScopeReplay(project.Id);
-            var recipient = await db.Accounts.SingleOrDefaultAsync(u => u.Email == identity || u.Username == identity, ct)
+            var recipient = await db.Accounts
+                .SingleOrDefaultAsync(u => u.Email == identity || u.Username == identity, ct)
                 ?? throw TrackerRules.Missing("Пользователь не найден.");
             var roles = TrackerRules.Roles(request.Roles);
             if (project.Members.Any(m => m.UserId == recipient.Id && m.LeftAt is null))
                 throw TrackerRules.Conflict("Пользователь уже состоит в проекте.");
-            var pending = db.Invitations.Where(i => i.ProjectId == projectId && i.RecipientId == recipient.Id
+            var pending = db.Invitations
+                .Where(i => i.ProjectId == projectId && i.RecipientId == recipient.Id
                 && i.Status == InvitationStatus.Pending);
             var active = await pending.SingleOrDefaultAsync(ct);
             if (active?.IsActive(now) == true)
@@ -72,7 +96,13 @@ public sealed class ProjectService(
             return ProjectQueries.InviteDetails(invite, now);
         }, ct);
 
-    public Task<CommandResult> Respond(UserAccount actor, Guid invitationId, bool accept, string? key, CancellationToken ct) =>
+    public Task<CommandResult> Respond(
+        UserAccount actor,
+        Guid invitationId,
+        bool accept,
+        string? key,
+        CancellationToken ct
+    ) =>
         commands.Run(actor.Id, $"invite.respond/{invitationId}", accept, key, async now =>
         {
             var invite = await FindInvitation(invitationId, ct);
@@ -101,7 +131,12 @@ public sealed class ProjectService(
             return new CommandResult(message);
         }, ct);
 
-    public Task<CommandResult> Revoke(UserAccount actor, Guid invitationId, string? key, CancellationToken ct) =>
+    public Task<CommandResult> Revoke(
+        UserAccount actor,
+        Guid invitationId,
+        string? key,
+        CancellationToken ct
+    ) =>
         commands.Run(actor.Id, $"invite.revoke/{invitationId}", null, key, async now =>
         {
             var invite = await FindInvitation(invitationId, ct);
@@ -117,8 +152,13 @@ public sealed class ProjectService(
             return new CommandResult("Приглашение отозвано.");
         }, ct);
 
-    public async Task<CompositionImpact> AnalyzeCompositionChange(Guid actor, Guid projectId, Guid userId,
-        CompositionRequest request, CancellationToken ct)
+    public async Task<CompositionImpact> AnalyzeCompositionChange(
+        Guid actor,
+        Guid projectId,
+        Guid userId,
+        CompositionRequest request,
+        CancellationToken ct
+    )
     {
         await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead, ct);
         var project = await policy.Load(projectId, ct);
@@ -129,14 +169,22 @@ public sealed class ProjectService(
     public Task<int> ExpireInvitations(CancellationToken ct) =>
         commands.Run(Guid.Empty, "invite.expiry", null, null, async now =>
         {
-            var expired = await db.Invitations.Where(i => i.Status == InvitationStatus.Pending && i.ExpiresAt <= now).ToListAsync(ct);
+            var expired = await db.Invitations
+                .Where(i => i.Status == InvitationStatus.Pending && i.ExpiresAt <= now)
+                .ToListAsync(ct);
             foreach (var invitation in expired)
                 Expire(invitation, now);
             return expired.Count;
         }, ct);
 
-    public Task<CommandResult> ChangeComposition(UserAccount actor, Guid projectId, Guid userId, CompositionRequest request,
-        string? key, CancellationToken ct) =>
+    public Task<CommandResult> ChangeComposition(
+        UserAccount actor,
+        Guid projectId,
+        Guid userId,
+        CompositionRequest request,
+        string? key,
+        CancellationToken ct
+    ) =>
         commands.Run(actor.Id, $"project.composition/{projectId}/{userId}", request, key, async now =>
         {
             var project = await policy.Load(projectId, ct);
@@ -175,7 +223,13 @@ public sealed class ProjectService(
             return new CommandResult(text, project.Version);
         }, ct);
 
-    public Task<CommandResult> Transfer(UserAccount actor, Guid projectId, TransferRequest request, string? key, CancellationToken ct) =>
+    public Task<CommandResult> Transfer(
+        UserAccount actor,
+        Guid projectId,
+        TransferRequest request,
+        string? key,
+        CancellationToken ct
+    ) =>
         commands.Run(actor.Id, $"project.transfer/{projectId}",
             new { request.UserId, request.Version }, key, async now =>
         {
@@ -197,7 +251,13 @@ public sealed class ProjectService(
             return new CommandResult("Руководство передано.", project.Version);
         }, ct);
 
-    public Task<CommandResult> Delete(UserAccount actor, Guid projectId, DeleteProjectRequest request, string? key, CancellationToken ct) =>
+    public Task<CommandResult> Delete(
+        UserAccount actor,
+        Guid projectId,
+        DeleteProjectRequest request,
+        string? key,
+        CancellationToken ct
+    ) =>
         commands.Run(actor.Id, $"project.delete/{projectId}", request, key, async now =>
         {
             var project = await policy.Load(projectId, ct);
@@ -257,7 +317,14 @@ public sealed class ProjectService(
         return (member, new CompositionImpact(member.UserId, request.Exclude, roles, affected, cancelled, warnings, confirmation), released);
     }
 
-    private async Task ChangeDetails(Project project, string name, string? description, string version, string remote, CancellationToken ct)
+    private async Task ChangeDetails(
+        Project project,
+        string name,
+        string? description,
+        string version,
+        string remote,
+        CancellationToken ct
+    )
     {
         commands.ScopeReplay(project.Id);
         var normalized = TrackerRules.Text(name, "Название", 120);
@@ -286,5 +353,6 @@ public sealed class ProjectService(
     private static TicketImpact ImpactOf(Ticket ticket) => new(ticket.Id, ticket.Number, ticket.Title,
         ticket.Submissions.SingleOrDefault(s => s.State == SubmissionState.Pending)?.Id);
 
-    private static object Details(Project p) => new { p.Name, p.Description, p.SoftwareVersion, p.GitRemoteUrl };
+    private static object Details(Project p) =>
+        new { p.Name, p.Description, p.SoftwareVersion, p.GitRemoteUrl };
 }

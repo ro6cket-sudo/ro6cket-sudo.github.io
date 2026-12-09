@@ -13,8 +13,13 @@ namespace StudentTracker.Controllers;
 [Authorize]
 [Route("api")]
 public sealed class TrackerController(
-    TrackerDb db, ProjectService projects, TicketService tickets, ProjectQueries queries,
-    NotificationService notifications, CommandExecutor commands) : ControllerBase
+    TrackerDb db,
+    ProjectService projects,
+    TicketService tickets,
+    ProjectQueries queries,
+    NotificationService notifications,
+    CommandExecutor commands
+) : ControllerBase
 {
     private Guid ActorId => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
     private string? Key => Request.Headers.TryGetValue("Idempotency-Key", out var value) ? value.ToString() : null;
@@ -27,10 +32,12 @@ public sealed class TrackerController(
     }
 
     [HttpGet("projects")]
-    public Task<IReadOnlyList<ProjectListItemDto>> Projects(CancellationToken ct) => queries.ProjectsOf(ActorId, ct);
+    public Task<IReadOnlyList<ProjectListItemDto>> Projects(CancellationToken ct) =>
+        queries.ProjectsOf(ActorId, ct);
 
     [HttpGet("projects/{id:guid}")]
-    public Task<ProjectDetailsDto> Project(Guid id, CancellationToken ct) => queries.Project(ActorId, id, ct);
+    public Task<ProjectDetailsDto> Project(Guid id, CancellationToken ct) =>
+        queries.Project(ActorId, id, ct);
 
     [HttpPost("projects")]
     public async Task<IActionResult> CreateProject(CreateProjectRequest request, CancellationToken ct)
@@ -40,26 +47,40 @@ public sealed class TrackerController(
     }
 
     [HttpPut("projects/{id:guid}")]
-    public async Task<ProjectDetailsDto> EditProject(Guid id, UpdateProjectRequest request, CancellationToken ct) =>
+    public async Task<ProjectDetailsDto> EditProject(
+        Guid id,
+        UpdateProjectRequest request,
+        CancellationToken ct
+    ) =>
         await projects.Edit(await Actor(ct), id, request, Key, ct);
 
     [HttpDelete("projects/{id:guid}")]
-    public async Task<CommandResult> DeleteProject(Guid id, DeleteProjectRequest request, CancellationToken ct) =>
+    public async Task<CommandResult> DeleteProject(
+        Guid id,
+        DeleteProjectRequest request,
+        CancellationToken ct
+    ) =>
         await projects.Delete(await Actor(ct), id, request, Key, ct);
 
     [HttpGet("projects/{id:guid}/members")]
-    public Task<IReadOnlyList<ProjectMemberDto>> Members(Guid id, CancellationToken ct) => queries.Members(ActorId, id, ct);
+    public Task<IReadOnlyList<ProjectMemberDto>> Members(Guid id, CancellationToken ct) =>
+        queries.Members(ActorId, id, ct);
 
     [HttpGet("projects/{id:guid}/invites")]
     public Task<IReadOnlyList<ProjectInviteDto>> ProjectInvites(Guid id, CancellationToken ct) =>
         queries.Invitations(ActorId, id, ct);
 
     [HttpPost("projects/{id:guid}/invites")]
-    public async Task<ProjectInviteDto> Invite(Guid id, InviteMemberRequest request, CancellationToken ct) =>
+    public async Task<ProjectInviteDto> Invite(
+        Guid id,
+        InviteMemberRequest request,
+        CancellationToken ct
+    ) =>
         await projects.Invite(await Actor(ct), id, request, Key, ct);
 
     [HttpGet("invites/my")]
-    public Task<IReadOnlyList<ProjectInviteDto>> MyInvites(CancellationToken ct) => queries.Invitations(ActorId, null, ct);
+    public Task<IReadOnlyList<ProjectInviteDto>> MyInvites(CancellationToken ct) =>
+        queries.Invitations(ActorId, null, ct);
 
     [HttpPost("invites/{id:guid}/accept")]
     public async Task<CommandResult> AcceptInvite(Guid id, CancellationToken ct) =>
@@ -74,15 +95,30 @@ public sealed class TrackerController(
         await projects.Revoke(await Actor(ct), id, Key, ct);
 
     [HttpPost("projects/{id:guid}/members/{user:guid}/impact")]
-    public Task<CompositionImpact> Impact(Guid id, Guid user, CompositionRequest request, CancellationToken ct) =>
+    public Task<CompositionImpact> Impact(
+        Guid id,
+        Guid user,
+        CompositionRequest request,
+        CancellationToken ct
+    ) =>
         projects.AnalyzeCompositionChange(ActorId, id, user, request, ct);
 
     [HttpPut("projects/{id:guid}/members/{user:guid}/roles")]
-    public async Task<CommandResult> Roles(Guid id, Guid user, CompositionRequest request, CancellationToken ct) =>
+    public async Task<CommandResult> Roles(
+        Guid id,
+        Guid user,
+        CompositionRequest request,
+        CancellationToken ct
+    ) =>
         await projects.ChangeComposition(await Actor(ct), id, user, request with { Exclude = false }, Key, ct);
 
     [HttpDelete("projects/{id:guid}/members/{user:guid}")]
-    public async Task<CommandResult> Exclude(Guid id, Guid user, CompositionRequest request, CancellationToken ct) =>
+    public async Task<CommandResult> Exclude(
+        Guid id,
+        Guid user,
+        CompositionRequest request,
+        CancellationToken ct
+    ) =>
         await projects.ChangeComposition(await Actor(ct), id, user, request with { Exclude = true }, Key, ct);
 
     [HttpPost("projects/{id:guid}/leadership")]
@@ -90,15 +126,27 @@ public sealed class TrackerController(
         await projects.Transfer(await Actor(ct), id, request, Key, ct);
 
     [HttpGet("projects/{id:guid}/tickets")]
-    public async Task<IReadOnlyList<TicketListItemDto>> ListTickets(Guid id, [FromQuery] TicketFilters filters, CancellationToken ct) =>
+    public async Task<IReadOnlyList<TicketListItemDto>> ListTickets(
+        Guid id,
+        [FromQuery] TicketFilters filters,
+        CancellationToken ct
+    ) =>
         (await queries.Tickets(ActorId, id, filters, filters.Page is not null, ct)).Items;
 
     [HttpGet("projects/{id:guid}/tickets/page")]
-    public Task<TicketPageDto> TicketPage(Guid id, [FromQuery] TicketFilters filters, CancellationToken ct) =>
+    public Task<TicketPageDto> TicketPage(
+        Guid id,
+        [FromQuery] TicketFilters filters,
+        CancellationToken ct
+    ) =>
         queries.Tickets(ActorId, id, filters, true, ct);
 
     [HttpPost("projects/{id:guid}/tickets")]
-    public async Task<IActionResult> CreateTicket(Guid id, CreateIssueRequest request, CancellationToken ct)
+    public async Task<IActionResult> CreateTicket(
+        Guid id,
+        CreateIssueRequest request,
+        CancellationToken ct
+    )
     {
         var ticket = await tickets.Create(await Actor(ct), id, request, Key, ct);
         return CreatedAtAction(nameof(Card), new { id = ticket.Id }, ticket);
@@ -108,7 +156,8 @@ public sealed class TrackerController(
     public Task<TicketDetailsDto> Card(Guid id, CancellationToken ct) => queries.Card(ActorId, id, ct);
 
     [HttpGet("tickets/{id:guid}/history")]
-    public Task<List<TicketHistoryItemDto>> History(Guid id, CancellationToken ct) => queries.History(ActorId, id, ct);
+    public Task<List<TicketHistoryItemDto>> History(Guid id, CancellationToken ct) =>
+        queries.History(ActorId, id, ct);
 
     [HttpPatch("tickets/{id:guid}/assign")]
     public async Task<CommandResult> Assign(Guid id, AssignTicketRequest request, CancellationToken ct) =>
@@ -132,15 +181,28 @@ public sealed class TrackerController(
 
     [HttpPost("tickets/{id:guid}/submissions")]
     [HttpPost("tickets/{id:guid}/review")]
-    public async Task<SubmissionResult> Submit(Guid id, SubmitReviewRequest request, CancellationToken ct) =>
+    public async Task<SubmissionResult> Submit(
+        Guid id,
+        SubmitReviewRequest request,
+        CancellationToken ct
+    ) =>
         await tickets.Submit(await Actor(ct), id, request, Key, ct);
 
     [HttpPost("tickets/{id:guid}/submissions/{attempt:guid}/decision")]
-    public async Task<ReviewResult> Review(Guid id, Guid attempt, VerifyTicketRequest request, CancellationToken ct) =>
+    public async Task<ReviewResult> Review(
+        Guid id,
+        Guid attempt,
+        VerifyTicketRequest request,
+        CancellationToken ct
+    ) =>
         await tickets.Review(await Actor(ct), id, attempt, request, Key, ct);
 
     [HttpPost("tickets/{id:guid}/verify")]
-    public async Task<ReviewResult> ReviewLegacy(Guid id, VerifyTicketRequest request, CancellationToken ct) =>
+    public async Task<ReviewResult> ReviewLegacy(
+        Guid id,
+        VerifyTicketRequest request,
+        CancellationToken ct
+    ) =>
         await tickets.Review(await Actor(ct), id, null, request, Key, ct);
 
     [HttpPost("tickets/{id:guid}/comments")]
@@ -157,7 +219,8 @@ public sealed class TrackerController(
     }
 
     [HttpGet("notifications")]
-    public Task<List<Notification>> Notifications(CancellationToken ct) => notifications.List(ActorId, ct);
+    public Task<List<Notification>> Notifications(CancellationToken ct) =>
+        notifications.List(ActorId, ct);
 
     [HttpPatch("notifications/{id:guid}/read")]
     public async Task<IActionResult> MarkRead(Guid id, CancellationToken ct)

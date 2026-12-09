@@ -7,8 +7,12 @@ using StudentTracker.Models.DTOs;
 
 namespace StudentTracker.Services;
 
-public sealed record AttachmentOwner(Guid? TicketId = null, Guid? CommentId = null,
-    Guid? SubmissionId = null, Guid? ReviewDecisionId = null);
+public sealed record AttachmentOwner(
+    Guid? TicketId = null,
+    Guid? CommentId = null,
+    Guid? SubmissionId = null,
+    Guid? ReviewDecisionId = null
+);
 
 public interface IAttachmentStorage
 {
@@ -22,7 +26,10 @@ public sealed class PostgresAttachmentStorage(TrackerDb db) : IAttachmentStorage
         attachment.Content = new AttachmentContent { Id = attachment.Id, Bytes = bytes };
 
     public async Task<byte[]> Read(Guid id, CancellationToken ct) =>
-        await db.AttachmentContents.Where(x => x.Id == id).Select(x => x.Bytes).SingleOrDefaultAsync(ct)
+        await db.AttachmentContents
+            .Where(x => x.Id == id)
+            .Select(x => x.Bytes)
+            .SingleOrDefaultAsync(ct)
         ?? throw TrackerRules.Missing("Содержимое вложения не найдено.");
 }
 
@@ -32,7 +39,11 @@ public sealed class AttachmentService(TrackerDb db, IAttachmentStorage storage)
     private static readonly UTF8Encoding StrictUtf8 = new(false, true);
 
     // Callers pass only owners they have just created in an authorized command.
-    public IReadOnlyList<FileInfoDto> Attach(Guid actor, AttachmentOwner owner, IReadOnlyList<FileInput>? files)
+    public IReadOnlyList<FileInfoDto> Attach(
+        Guid actor,
+        AttachmentOwner owner,
+        IReadOnlyList<FileInput>? files
+    )
     {
         if (files is null || files.Count == 0)
             return [];
@@ -52,9 +63,14 @@ public sealed class AttachmentService(TrackerDb db, IAttachmentStorage storage)
                 throw TrackerRules.Invalid("Размер вложения должен быть от 1 байта до 10 МиБ.");
             var data = new Attachment
             {
-                TicketId = owner.TicketId, CommentId = owner.CommentId, SubmissionId = owner.SubmissionId,
-                ReviewDecisionId = owner.ReviewDecisionId, UploadedById = actor,
-                FileName = name, MediaType = MediaType(name, bytes), ByteSize = bytes.Length
+                TicketId = owner.TicketId,
+                CommentId = owner.CommentId,
+                SubmissionId = owner.SubmissionId,
+                ReviewDecisionId = owner.ReviewDecisionId,
+                UploadedById = actor,
+                FileName = name,
+                MediaType = MediaType(name, bytes),
+                ByteSize = bytes.Length
             };
             storage.Save(data, bytes);
             db.Attachments.Add(data);
@@ -87,7 +103,8 @@ public sealed class AttachmentService(TrackerDb db, IAttachmentStorage storage)
         return new FilesDownload(file.FileName, file.MediaType, await storage.Read(file.Id, ct));
     }
 
-    public static FileInfoDto ToDto(Attachment file) => new(file.Id, file.FileName, file.MediaType, file.ByteSize);
+    public static FileInfoDto ToDto(Attachment file) =>
+        new(file.Id, file.FileName, file.MediaType, file.ByteSize);
 
     private static string MediaType(string name, byte[] bytes)
     {

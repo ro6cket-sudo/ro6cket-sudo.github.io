@@ -20,7 +20,8 @@ internal static partial class TrackerRules
     public static TrackerFault Missing(string message) => new(404, message);
     public static TrackerFault Conflict(string message) => new(409, message);
 
-    public static DateOnly Today(DateTime utc) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(utc, ProductZone));
+    public static DateOnly Today(DateTime utc) =>
+        DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(utc, ProductZone));
 
     public static string Text(string? value, string label, int limit) =>
         Optional(value, label, limit) ?? throw Invalid($"Заполните поле «{label}».");
@@ -87,7 +88,8 @@ public sealed class ProjectPolicy(TrackerDb db)
         project.Members.SingleOrDefault(m => m.UserId == actor && m.LeftAt is null)
         ?? throw TrackerRules.Denied("Необходимо действующее участие в проекте.");
 
-    public bool IsLeader(Guid actor, Project project) => RequireMembership(actor, project).Id == project.LeaderMembershipId;
+    public bool IsLeader(Guid actor, Project project) =>
+        RequireMembership(actor, project).Id == project.LeaderMembershipId;
 
     public void RequireLeader(Guid actor, Project project)
     {
@@ -95,9 +97,11 @@ public sealed class ProjectPolicy(TrackerDb db)
             throw TrackerRules.Denied("Действие доступно руководителю проекта.");
     }
 
-    public ProjectMembership RequireDeveloper(Guid actor, Project project) => RequireRole(actor, project, ProjectRole.Developer);
+    public ProjectMembership RequireDeveloper(Guid actor, Project project) =>
+        RequireRole(actor, project, ProjectRole.Developer);
 
-    public ProjectMembership RequireTester(Guid actor, Project project) => RequireRole(actor, project, ProjectRole.Tester);
+    public ProjectMembership RequireTester(Guid actor, Project project) =>
+        RequireRole(actor, project, ProjectRole.Tester);
 
     public void RequireTesterOrLeader(Guid actor, Project project)
     {
@@ -132,7 +136,8 @@ public sealed class ProjectPolicy(TrackerDb db)
     public static IEnumerable<Guid> ActiveUsers(Project project) =>
         project.Members.Where(m => m.LeftAt is null).Select(m => m.UserId);
 
-    public static Guid Leader(Project project) => project.Members.Single(m => m.Id == project.LeaderMembershipId).UserId;
+    public static Guid Leader(Project project) =>
+        project.Members.Single(m => m.Id == project.LeaderMembershipId).UserId;
 
     private ProjectMembership RequireRole(Guid actor, Project project, ProjectRole role)
     {

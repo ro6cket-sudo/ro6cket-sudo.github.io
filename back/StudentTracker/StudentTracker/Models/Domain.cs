@@ -1,8 +1,29 @@
 namespace StudentTracker.Models;
 
-public enum InvitationStatus { Pending, Accepted, Declined, Revoked, Expired }
-public enum SubmissionState { Pending, Accepted, Returned, Cancelled }
-public enum DeliveryState { Pending, Delivered, Failed }
+public enum InvitationStatus
+{
+    Pending,
+    Accepted,
+    Declined,
+    Revoked,
+    Expired
+}
+
+public enum SubmissionState
+{
+    Pending,
+    Accepted,
+    Returned,
+    Cancelled
+}
+
+public enum DeliveryState
+{
+    Pending,
+    Delivered,
+    Failed
+}
+
 
 public sealed class UserAccount
 {
@@ -51,7 +72,13 @@ public sealed class Project
 
     public ProjectMembership AddMember(Guid accountId, List<ProjectRole> roles, DateTime now)
     {
-        var member = new ProjectMembership { ProjectId = Id, UserId = accountId, JoinedAt = now };
+        var member = new ProjectMembership
+        {
+            ProjectId = Id,
+            UserId = accountId,
+            JoinedAt = now
+        };
+
         member.ChangeRoles(roles);
         Members.Add(member);
         Version++;
@@ -65,8 +92,15 @@ public sealed class Project
     }
 
     public Invitation Invite(Guid sender, Guid recipient, List<ProjectRole> roles, DateTime now) =>
-        new() { ProjectId = Id, SenderId = sender, RecipientId = recipient, Roles = roles, SentAt = now,
-            ExpiresAt = now.AddHours(168) };
+        new()
+        {
+            ProjectId = Id,
+            SenderId = sender,
+            RecipientId = recipient,
+            Roles = roles,
+            SentAt = now,
+            ExpiresAt = now.AddHours(168)
+        };
 
     public int AllocateTicketNumber() => NextTicketNumber++;
     public void CompositionChanged() => Version++;
@@ -100,6 +134,7 @@ public sealed class Invitation
     public DateTime SentAt { get; set; }
     public DateTime ExpiresAt { get; set; }
     public InvitationStatus Status { get; private set; }
+
     public bool IsActive(DateTime now) => Status == InvitationStatus.Pending && now < ExpiresAt;
     public void Accept() => Status = InvitationStatus.Accepted;
     public void Decline() => Status = InvitationStatus.Declined;
@@ -145,14 +180,28 @@ public sealed class Ticket
         Version++;
     }
 
-    public Submission Submit(Guid author, ResolutionType kind, string? reason, string? release,
-        string? changeUrl, Guid? selectedDuplicate, DateTime now)
+    public Submission Submit(
+        Guid author,
+        ResolutionType kind,
+        string? reason,
+        string? release,
+        string? changeUrl,
+        Guid? selectedDuplicate,
+        DateTime now
+    )
     {
         var submission = new Submission
         {
-            TicketId = Id, ProjectId = ProjectId, AuthorId = author,
-            AttemptNo = Submissions.Count + 1, SubmittedAt = now, Kind = kind, Reason = reason,
-            Release = release, ChangeUrl = changeUrl, SelectedDuplicateId = selectedDuplicate
+            TicketId = Id,
+            ProjectId = ProjectId,
+            AuthorId = author,
+            AttemptNo = Submissions.Count + 1,
+            SubmittedAt = now,
+            Kind = kind,
+            Reason = reason,
+            Release = release,
+            ChangeUrl = changeUrl,
+            SelectedDuplicateId = selectedDuplicate
         };
         Submissions.Add(submission);
         Status = TicketStatus.OnReview;
@@ -205,7 +254,13 @@ public sealed class Ticket
     }
 
     public Comment AddComment(Guid actor, string text, DateTime now) =>
-        new() { TicketId = Id, AuthorId = actor, Text = text, CreatedAt = now };
+        new()
+        {
+            TicketId = Id,
+            AuthorId = actor,
+            Text = text,
+            CreatedAt = now
+        };
 }
 
 public sealed class Submission
@@ -295,6 +350,7 @@ public sealed class Notification
     public string ProjectName { get; set; } = "";
     public DateTime CreatedAt { get; set; }
     public DateTime? ReadAt { get; private set; }
+
     public void MarkRead(DateTime now) => ReadAt ??= now;
 }
 

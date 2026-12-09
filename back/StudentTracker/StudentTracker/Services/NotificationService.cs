@@ -9,36 +9,67 @@ namespace StudentTracker.Services;
 
 public sealed class NotificationService(TrackerDb db, TimeProvider time)
 {
-    public AuditEvent Record(UserAccount actor, Project project, DateTime now, string action, string? reason = null,
-        Ticket? ticket = null, Submission? submission = null, object? before = null, object? after = null)
+    public AuditEvent Record(
+        UserAccount actor,
+        Project project,
+        DateTime now,
+        string action,
+        string? reason = null,
+        Ticket? ticket = null,
+        Submission? submission = null,
+        object? before = null,
+        object? after = null
+    )
     {
         var entry = new AuditEvent
         {
-            ProjectId = project.Id, ActorId = actor.Id, ActorName = actor.FullName, TicketId = ticket?.Id,
-            RelatedAttemptId = submission?.Id, Action = action, Reason = reason, OccurredAt = now,
-            OldValue = Encode(before), NewValue = Encode(after)
+            ProjectId = project.Id,
+            ActorId = actor.Id,
+            ActorName = actor.FullName,
+            TicketId = ticket?.Id,
+            RelatedAttemptId = submission?.Id,
+            Action = action,
+            Reason = reason,
+            OccurredAt = now,
+            OldValue = Encode(before),
+            NewValue = Encode(after)
         };
         db.History.Add(entry);
         return entry;
     }
 
-    public void Notify(AuditEvent entry, Project project, IEnumerable<Guid> recipients, string text,
-        Invitation? invitation = null, string? email = null)
+    public void Notify(
+        AuditEvent entry,
+        Project project,
+        IEnumerable<Guid> recipients,
+        string text,
+        Invitation? invitation = null,
+        string? email = null
+    )
     {
         foreach (var recipient in recipients.Distinct().Where(id => id != entry.ActorId))
         {
             var notification = new Notification
             {
-                RecipientId = recipient, EventId = entry.Id, ProjectId = project.Id, TicketId = entry.TicketId,
-                InvitationId = invitation?.Id, ProjectName = project.Name, Text = text, CreatedAt = entry.OccurredAt
+                RecipientId = recipient,
+                EventId = entry.Id,
+                ProjectId = project.Id,
+                TicketId = entry.TicketId,
+                InvitationId = invitation?.Id,
+                ProjectName = project.Name,
+                Text = text,
+                CreatedAt = entry.OccurredAt
             };
             db.Notifications.Add(notification);
             if (email is not null)
             {
                 db.EmailDeliveries.Add(new EmailDelivery
                 {
-                    NotificationId = notification.Id, Address = email,
-                    Subject = $"Приглашение в проект {project.Name}", Body = text, CreatedAt = entry.OccurredAt
+                    NotificationId = notification.Id,
+                    Address = email,
+                    Subject = $"Приглашение в проект {project.Name}",
+                    Body = text,
+                    CreatedAt = entry.OccurredAt
                 });
             }
         }
@@ -48,19 +79,26 @@ public sealed class NotificationService(TrackerDb db, TimeProvider time)
     {
         db.History.Add(new AuditEvent
         {
-            ProjectId = invitation.ProjectId, ActorKind = "System", ActorName = "Система",
-            Action = "Истекло приглашение", OccurredAt = now,
+            ProjectId = invitation.ProjectId,
+            ActorKind = "System",
+            ActorName = "Система",
+            Action = "Истекло приглашение",
+            OccurredAt = now,
             OldValue = Encode(new { invitation.Id, Status = InvitationStatus.Pending }),
             NewValue = Encode(new { invitation.Id, invitation.Status, invitation.ExpiresAt })
         });
     }
 
     public Task<List<Notification>> List(Guid actor, CancellationToken ct) => db.Notifications.AsNoTracking()
-        .Where(x => x.RecipientId == actor).OrderByDescending(x => x.CreatedAt).ThenBy(x => x.Id).ToListAsync(ct);
+        .Where(x => x.RecipientId == actor)
+        .OrderByDescending(x => x.CreatedAt)
+        .ThenBy(x => x.Id)
+        .ToListAsync(ct);
 
     public async Task MarkRead(Guid actor, Guid id, DateTime now, CancellationToken ct)
     {
-        var notification = await db.Notifications.SingleOrDefaultAsync(n => n.Id == id && n.RecipientId == actor, ct)
+        var notification = await db.Notifications
+            .SingleOrDefaultAsync(n => n.Id == id && n.RecipientId == actor, ct)
             ?? throw TrackerRules.Missing("Уведомление не найдено.");
         notification.MarkRead(now);
     }
@@ -95,7 +133,8 @@ public sealed class NotificationService(TrackerDb db, TimeProvider time)
         return true;
     }
 
-    private static string? Encode(object? value) => value is null ? null : JsonSerializer.Serialize(value, TrackerJson.Options);
+    private static string? Encode(object? value) =>
+        value is null ? null : JsonSerializer.Serialize(value, TrackerJson.Options);
 }
 
 public interface IEmailGateway
@@ -139,7 +178,9 @@ public sealed class SmtpEmailGateway(IConfiguration config) : IEmailGateway
 }
 
 public sealed class EmailDeliveryWorker(
-    IServiceScopeFactory scopes, ILogger<EmailDeliveryWorker> logger) : BackgroundService
+    IServiceScopeFactory scopes,
+    ILogger<EmailDeliveryWorker> logger
+) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
