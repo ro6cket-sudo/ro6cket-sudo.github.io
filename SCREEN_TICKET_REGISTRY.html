@@ -143,7 +143,16 @@
             Дедлайн
             <input class="field" name="deadline" type="date">
         </label>
-        <p class="form-error" id="create-ticket-error" hidden></p>
+        <label class="modal-field">
+            Вложения
+            <input class="field" type="file" name="attachments" multiple aria-describedby="ticket-attachments-hint">
+        </label>
+        <small id="ticket-attachments-hint">
+            Можно выбрать несколько файлов, например скриншот ошибки и лог.
+        </small>
+        <p class="form-error" id="create-ticket-error" hidden>
+            Введите название тикета.
+        </p>
         <div class="modal-actions">
             <button class="button dark" id="cancel-create-ticket" type="button">Отмена</button>
             <button class="button" type="submit">Создать тикет</button>

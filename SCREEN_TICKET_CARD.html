@@ -218,6 +218,16 @@
                     <option value="CannotReproduce">CannotReproduce (Не воспроизводится)</option>
                 </select>
             </label>
+            <label class="modal-field" id="review-original-ticket-field" hidden>
+                Исходный тикет *
+                <input class="field" type="text" name="originalTicketNumber"
+                       placeholder="Например, #BUG-103">
+            </label>
+            <label class="modal-field" id="review-release-version-field">
+                Версия релиза
+                <input class="field" type="text" name="releaseVersion"
+                       placeholder="Например, v1.2.1">
+            </label>
             <label class="modal-field">
                 Ссылка на Merge Request
                 <input class="field" name="mergeRequestUrl" type="text" placeholder="pull/14">
@@ -229,6 +239,27 @@
             <div class="modal-actions">
                 <button class="button dark" id="cancel-review-dialog" type="button">Отмена</button>
                 <button class="button" type="submit">Отправить на ревью</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog class="modal-dialog" id="reject-review-dialog">
+        <div class="modal-header">
+            <h3 id="reject-review-title">Возврат на доработку</h3>
+        </div>
+
+        <form class="modal-form" method="dialog">
+            <label class="modal-field">
+                Причина возврата *
+                <textarea class="field" name="comment" rows="4" required
+                          placeholder="Опишите, что ещё нужно исправить"></textarea>
+            </label>
+
+            <div class="modal-actions">
+                <button class="button dark" type="submit"
+                        value="cancel" formnovalidate>Отмена</button>
+                <button class="button" type="submit"
+                        value="reject">Вернуть на доработку</button>
             </div>
         </form>
     </dialog>

@@ -190,6 +190,107 @@
     </form>
 </dialog>
 
+<dialog class="modal-dialog" id="invite-member-dialog">
+    <div class="modal-header">
+        <h3 id="invite-member-title">Пригласить участника</h3>
+    </div>
+
+    <form class="modal-form" method="dialog">
+        <label class="modal-field">
+            Электронная почта участника *
+            <input class="field" type="email" name="email"
+                   placeholder="olga.new@edu.ru" required>
+        </label>
+
+        <div class="modal-row">
+            <fieldset class="modal-field">
+                <legend>Роли в проекте</legend>
+
+                <label>
+                    <input type="checkbox" name="roles" value="Developer">
+                    Разработчик
+                </label>
+
+                <label>
+                    <input type="checkbox" name="roles" value="Tester">
+                    Тестировщик
+                </label>
+            </fieldset>
+
+            <p class="form-error" id="edit-member-roles-error" role="alert" hidden>
+                Выберите хотя бы одну роль.
+            </p>
+
+            <label class="modal-field">
+                Срок действия приглашения
+                <input class="field" type="text" value="7 дней" readonly>
+            </label>
+        </div>
+
+        <div class="modal-actions">
+            <button class="button dark" type="submit"
+                    value="cancel" formnovalidate>Отмена</button>
+            <button class="button" type="submit"
+                    value="invite">Пригласить</button>
+        </div>
+    </form>
+</dialog>
+
+<dialog class="modal-dialog" id="revoke-invite-dialog">
+
+    <div class="modal-header">
+        <h3 id="revoke-invite-title">Отзыв приглашения</h3>
+    </div>
+
+    <form class="modal-form" method="dialog">
+        <div class="modal-field">
+            <p id="revoke-invite-question">
+                Отозвать приглашение для olga.new@edu.ru?
+            </p>
+            <p class="field" id="revoke-invite-details">
+                Тестировщик · Действует до 24.10.2026
+            </p>
+        </div>
+
+        <div class="modal-actions">
+            <button class="button dark" type="submit"
+                    value="cancel" autofocus>Отмена</button>
+            <button class="button" type="submit"
+                    value="revoke">Отозвать</button>
+        </div>
+    </form>
+</dialog>
+
+<dialog class="modal-dialog" id="transfer-ownership-dialog">
+    <div class="modal-header">
+        <h3 id="transfer-ownership-title">Передача руководства</h3>
+    </div>
+
+    <form class="modal-form" method="dialog">
+        <label class="modal-field">
+            Новый руководитель проекта
+            <select class="field" name="newLeader" required>
+                <option value="" selected disabled>Выберите участника</option>
+                <option value="alex_dev">@alex_dev (Алексей С.)</option>
+                <option value="tester_olga">@tester_olga (Ольга Т.)</option>
+                <option value="elena_dev">@elena_dev (Елена М.)</option>
+            </select>
+        </label>
+
+        <p id="transfer-ownership-note">
+            Выбранный участник станет руководителем проекта.
+            Вы передадите ему свою роль руководителя.
+        </p>
+
+        <div class="modal-actions">
+            <button class="button dark" type="submit"
+                    value="cancel" formnovalidate>Отмена</button>
+            <button class="button" type="submit"
+                    value="transfer">Передать руководство</button>
+        </div>
+    </form>
+</dialog>
+
 <script src="./api.js"></script>
 <script src="./SCREEN_PROJECT_SETTINGS_SCRIPT.js"></script>
 </body>
