@@ -238,7 +238,7 @@ function bindComposition(id, exclude) {
     const dialog = get(id);
     const form = dialog.querySelector("form");
     const box = dialog.querySelector("[data-composition-preview]");
-    const submit = form.querySelector('[type="submit"]');
+    const submit = form.querySelector('button[type="submit"]:not([value="cancel"])');
     let member;
     let impact;
 
