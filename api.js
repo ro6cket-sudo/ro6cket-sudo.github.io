@@ -174,7 +174,9 @@ function createCommandSender() {
     return async (path, method, data) => {
         const body = data === undefined ? undefined : JSON.stringify(data);
         if (!retry || retry.path !== path || retry.method !== method || retry.body !== body) {
-            retry = { path, method, body, key: crypto.randomUUID() };
+            const randomBytes = crypto.getRandomValues(new Uint8Array(16));
+            const key = Array.from(randomBytes, byte => byte.toString(16).padStart(2, "0")).join("");
+            retry = { path, method, body, key };
         }
         const command = retry;
         try {
