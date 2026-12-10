@@ -40,8 +40,15 @@ public sealed class TrackerDb(DbContextOptions<TrackerDb> options) : DbContext(o
         projects.Property(x => x.Version).IsConcurrencyToken();
 
         var members = model.Entity<ProjectMembership>();
-        members.ToTable(t => t.HasCheckConstraint("CK_Membership_FunctionalRoles",
-            """cardinality("Roles") BETWEEN 1 AND 2 AND "Roles" <@ ARRAY[1, 2]"""));
+        members.Ignore(x => x.Roles);
+        members.HasMany(x => x.RoleAssignments).WithOne().HasForeignKey(x => x.MembershipId);
+        members.Navigation(x => x.RoleAssignments).HasField("_roleAssignments")
+            .UsePropertyAccessMode(PropertyAccessMode.Field).AutoInclude();
+
+        var memberRoles = model.Entity<MembershipRole>();
+        memberRoles.ToTable("MembershipRoles", t => t.HasCheckConstraint("CK_MembershipRole_FunctionalRole",
+            "\"Role\" IN (1, 2)"));
+        memberRoles.HasKey(x => new { x.MembershipId, x.Role });
         members.HasAlternateKey(x => new { x.ProjectId, x.Id });
         members.HasIndex(x => new { x.ProjectId, x.UserId }).IsUnique().HasFilter("\"LeftAt\" IS NULL");
         members.HasOne(x => x.User)
@@ -63,9 +70,18 @@ public sealed class TrackerDb(DbContextOptions<TrackerDb> options) : DbContext(o
         invites.HasIndex(x => new { x.ProjectId, x.RecipientId }).IsUnique().HasFilter("\"Status\" = 0");
         invites.ToTable(t =>
         {
-            t.HasCheckConstraint("CK_Invitation_Roles", """cardinality("Roles") BETWEEN 1 AND 2 AND "Roles" <@ ARRAY[1, 2]""");
             t.HasCheckConstraint("CK_Invitation_Expiry", "\"ExpiresAt\" = \"SentAt\" + interval '168 hours'");
         });
+
+        invites.Ignore(x => x.Roles);
+        invites.HasMany(x => x.RoleAssignments).WithOne().HasForeignKey(x => x.InvitationId);
+        invites.Navigation(x => x.RoleAssignments).HasField("_roleAssignments")
+            .UsePropertyAccessMode(PropertyAccessMode.Field).AutoInclude();
+
+        var invitationRoles = model.Entity<InvitationRole>();
+        invitationRoles.ToTable("InvitationRoles", t => t.HasCheckConstraint("CK_InvitationRole_FunctionalRole",
+            "\"Role\" IN (1, 2)"));
+        invitationRoles.HasKey(x => new { x.InvitationId, x.Role });
 
         var tickets = model.Entity<Ticket>();
         tickets.HasAlternateKey(x => new { x.ProjectId, x.Id });

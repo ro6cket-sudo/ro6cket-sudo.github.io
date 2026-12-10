@@ -2,9 +2,8 @@ namespace StudentTracker.Models;
 
 public enum ProjectRole
 {
-    Leader,
-    Developer,
-    Tester
+    Developer = 1,
+    Tester = 2
 }
 
 public enum TicketStatus

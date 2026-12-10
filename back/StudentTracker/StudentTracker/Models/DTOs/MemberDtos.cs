@@ -5,7 +5,7 @@ public record ProjectMemberDto(
     string Username,
     string FullName,
     string Email,
-    List<ProjectRole> Roles,
+    List<string> Roles,
     int ActiveTicketsInWorkCount,
     DateTime JoinedAt
 );

@@ -6,7 +6,7 @@ public record ProjectListItemDto(
     string? Description,
     string SoftwareVersion,
     string GitRemoteUrl,
-    List<ProjectRole> CurrentUserRoles,
+    List<string> CurrentUserRoles,
     int OpenTicketsCount,
     int MembersCount,
     int TotalTicketsCount

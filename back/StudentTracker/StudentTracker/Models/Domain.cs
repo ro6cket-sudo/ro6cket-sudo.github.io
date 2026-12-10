@@ -72,14 +72,13 @@ public sealed class Project
 
     public ProjectMembership AddMember(Guid accountId, List<ProjectRole> roles, DateTime now)
     {
-        var member = new ProjectMembership
+        var member = new ProjectMembership(roles)
         {
             ProjectId = Id,
             UserId = accountId,
             JoinedAt = now
         };
 
-        member.ChangeRoles(roles);
         Members.Add(member);
         Version++;
         return member;
@@ -92,12 +91,11 @@ public sealed class Project
     }
 
     public Invitation Invite(Guid sender, Guid recipient, List<ProjectRole> roles, DateTime now) =>
-        new()
+        new(roles)
         {
             ProjectId = Id,
             SenderId = sender,
             RecipientId = recipient,
-            Roles = roles,
             SentAt = now,
             ExpiresAt = now.AddHours(168)
         };
@@ -108,21 +106,70 @@ public sealed class Project
 
 public sealed class ProjectMembership
 {
+    private ProjectMembership() { }
+
+    internal ProjectMembership(IEnumerable<ProjectRole> roles) => ChangeRoles(roles);
+
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid ProjectId { get; set; }
     public Guid UserId { get; set; }
     public UserAccount User { get; set; } = null!;
-    public List<ProjectRole> Roles { get; private set; } = [];
+    private readonly List<MembershipRole> _roleAssignments = [];
+    public IReadOnlyCollection<MembershipRole> RoleAssignments => _roleAssignments.AsReadOnly();
+    public IReadOnlyList<ProjectRole> Roles => _roleAssignments.Select(r => r.Role).Order().ToList().AsReadOnly();
     public DateTime JoinedAt { get; set; }
     public DateTime? LeftAt { get; private set; }
 
-    public bool Has(ProjectRole role) => LeftAt is null && Roles.Contains(role);
-    public void ChangeRoles(List<ProjectRole> roles) => Roles = roles;
+    public bool Has(ProjectRole role) => LeftAt is null && _roleAssignments.Any(r => r.Role == role);
+    public void ChangeRoles(IEnumerable<ProjectRole> roles)
+    {
+        var desired = FunctionalRoles.Validate(roles);
+        _roleAssignments.RemoveAll(r => !desired.Contains(r.Role));
+        foreach (var role in desired.Where(role => !_roleAssignments.Any(r => r.Role == role)))
+            _roleAssignments.Add(new MembershipRole(Id, role));
+    }
+
     public void Deactivate(DateTime at) => LeftAt = at;
+}
+
+public sealed class MembershipRole
+{
+    private MembershipRole() { }
+
+    internal MembershipRole(Guid membershipId, ProjectRole role)
+    {
+        MembershipId = membershipId;
+        Role = role;
+    }
+
+    public Guid MembershipId { get; private set; }
+    public ProjectRole Role { get; private set; }
+}
+
+internal static class FunctionalRoles
+{
+    public static HashSet<ProjectRole> Validate(IEnumerable<ProjectRole> roles)
+    {
+        ArgumentNullException.ThrowIfNull(roles);
+        var values = roles.ToList();
+        var unique = values.ToHashSet();
+        if (unique.Count is < 1 or > 2 || unique.Count != values.Count
+            || unique.Any(r => r is not (ProjectRole.Developer or ProjectRole.Tester)))
+            throw new ArgumentException("Expected one or two distinct functional roles.", nameof(roles));
+        return unique;
+    }
 }
 
 public sealed class Invitation
 {
+    private Invitation() { }
+
+    internal Invitation(IEnumerable<ProjectRole> roles)
+    {
+        foreach (var role in FunctionalRoles.Validate(roles))
+            _roleAssignments.Add(new InvitationRole(Id, role));
+    }
+
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid ProjectId { get; set; }
     public Project Project { get; set; } = null!;
@@ -130,7 +177,9 @@ public sealed class Invitation
     public UserAccount Sender { get; set; } = null!;
     public Guid RecipientId { get; set; }
     public UserAccount Recipient { get; set; } = null!;
-    public List<ProjectRole> Roles { get; set; } = [];
+    private readonly List<InvitationRole> _roleAssignments = [];
+    public IReadOnlyCollection<InvitationRole> RoleAssignments => _roleAssignments.AsReadOnly();
+    public IReadOnlyList<ProjectRole> Roles => _roleAssignments.Select(r => r.Role).Order().ToList().AsReadOnly();
     public DateTime SentAt { get; set; }
     public DateTime ExpiresAt { get; set; }
     public InvitationStatus Status { get; private set; }
@@ -140,6 +189,20 @@ public sealed class Invitation
     public void Decline() => Status = InvitationStatus.Declined;
     public void Revoke() => Status = InvitationStatus.Revoked;
     public void MarkExpired() => Status = InvitationStatus.Expired;
+}
+
+public sealed class InvitationRole
+{
+    private InvitationRole() { }
+
+    internal InvitationRole(Guid invitationId, ProjectRole role)
+    {
+        InvitationId = invitationId;
+        Role = role;
+    }
+
+    public Guid InvitationId { get; private set; }
+    public ProjectRole Role { get; private set; }
 }
 
 public sealed class Ticket

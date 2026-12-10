@@ -283,10 +283,6 @@ namespace StudentTracker.Data.Migrations
                     b.Property<Guid>("RecipientId")
                         .HasColumnType("uuid");
 
-                    b.PrimitiveCollection<int[]>("Roles")
-                        .IsRequired()
-                        .HasColumnType("integer[]");
-
                     b.Property<Guid>("SenderId")
                         .HasColumnType("uuid");
 
@@ -309,8 +305,38 @@ namespace StudentTracker.Data.Migrations
                     b.ToTable("Invitations", t =>
                         {
                             t.HasCheckConstraint("CK_Invitation_Expiry", "\"ExpiresAt\" = \"SentAt\" + interval '168 hours'");
+                        });
+                });
 
-                            t.HasCheckConstraint("CK_Invitation_Roles", "cardinality(\"Roles\") BETWEEN 1 AND 2 AND \"Roles\" <@ ARRAY[1, 2]");
+            modelBuilder.Entity("StudentTracker.Models.InvitationRole", b =>
+                {
+                    b.Property<Guid>("InvitationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Role")
+                        .HasColumnType("integer");
+
+                    b.HasKey("InvitationId", "Role");
+
+                    b.ToTable("InvitationRoles", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_InvitationRole_FunctionalRole", "\"Role\" IN (1, 2)");
+                        });
+                });
+
+            modelBuilder.Entity("StudentTracker.Models.MembershipRole", b =>
+                {
+                    b.Property<Guid>("MembershipId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Role")
+                        .HasColumnType("integer");
+
+                    b.HasKey("MembershipId", "Role");
+
+                    b.ToTable("MembershipRoles", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_MembershipRole_FunctionalRole", "\"Role\" IN (1, 2)");
                         });
                 });
 
@@ -420,10 +446,6 @@ namespace StudentTracker.Data.Migrations
                     b.Property<Guid>("ProjectId")
                         .HasColumnType("uuid");
 
-                    b.PrimitiveCollection<int[]>("Roles")
-                        .IsRequired()
-                        .HasColumnType("integer[]");
-
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
@@ -435,10 +457,7 @@ namespace StudentTracker.Data.Migrations
                         .IsUnique()
                         .HasFilter("\"LeftAt\" IS NULL");
 
-                    b.ToTable("Memberships", t =>
-                        {
-                            t.HasCheckConstraint("CK_Membership_FunctionalRoles", "cardinality(\"Roles\") BETWEEN 1 AND 2 AND \"Roles\" <@ ARRAY[1, 2]");
-                        });
+                    b.ToTable("Memberships");
                 });
 
             modelBuilder.Entity("StudentTracker.Models.ReviewDecision", b =>
@@ -825,6 +844,24 @@ namespace StudentTracker.Data.Migrations
                     b.Navigation("Sender");
                 });
 
+            modelBuilder.Entity("StudentTracker.Models.InvitationRole", b =>
+                {
+                    b.HasOne("StudentTracker.Models.Invitation", null)
+                        .WithMany("RoleAssignments")
+                        .HasForeignKey("InvitationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("StudentTracker.Models.MembershipRole", b =>
+                {
+                    b.HasOne("StudentTracker.Models.ProjectMembership", null)
+                        .WithMany("RoleAssignments")
+                        .HasForeignKey("MembershipId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("StudentTracker.Models.Notification", b =>
                 {
                     b.HasOne("StudentTracker.Models.UserAccount", null)
@@ -941,9 +978,19 @@ namespace StudentTracker.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("StudentTracker.Models.Invitation", b =>
+                {
+                    b.Navigation("RoleAssignments");
+                });
+
             modelBuilder.Entity("StudentTracker.Models.Project", b =>
                 {
                     b.Navigation("Members");
+                });
+
+            modelBuilder.Entity("StudentTracker.Models.ProjectMembership", b =>
+                {
+                    b.Navigation("RoleAssignments");
                 });
 
             modelBuilder.Entity("StudentTracker.Models.Submission", b =>

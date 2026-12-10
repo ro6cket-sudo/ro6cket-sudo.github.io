@@ -20,7 +20,7 @@ public sealed partial class ProjectQueries(
             .Where(m => m.UserId == actor && m.LeftAt == null)
             .Join(db.Projects, m => m.ProjectId, p => p.Id, (m, p) => new
             {
-                p.Id, p.Name, p.Description, p.SoftwareVersion, p.GitRemoteUrl, m.Roles,
+                p.Id, p.Name, p.Description, p.SoftwareVersion, p.GitRemoteUrl, Roles = m.RoleAssignments.Select(r => r.Role).ToList(),
                 Leader = m.Id == p.LeaderMembershipId,
                 Open = db.Tickets.Count(t => t.ProjectId == p.Id && t.Status != TicketStatus.Closed),
                 MembersCount = db.Memberships.Count(x => x.ProjectId == p.Id && x.LeftAt == null),
@@ -205,7 +205,7 @@ public sealed partial class ProjectQueries(
     }
 
     public static ProjectInviteDto InviteDetails(Invitation i, DateTime now) =>
-        new(i.Id, i.ProjectId, i.Project.Name, i.Sender.FullName, i.Recipient.Email, i.Roles, i.ExpiresAt,
+        new(i.Id, i.ProjectId, i.Project.Name, i.Sender.FullName, i.Recipient.Email, i.Roles.ToList(), i.ExpiresAt,
             i.Status == InvitationStatus.Pending && !i.IsActive(now) ? nameof(InvitationStatus.Expired) : i.Status.ToString(),
             i.SentAt, i.Recipient.Username);
 
@@ -247,8 +247,13 @@ public sealed partial class ProjectQueries(
     private static TicketListItemDto TicketRow(Ticket t) => new(t.Id, t.Number, t.Title, t.Status, t.Priority, t.Assignee?.UserId,
         t.Assignee?.User.FullName, t.DueDate, t.FoundVersion, t.CreatedAt, t.Version, t.ReporterId, t.Reporter.FullName);
 
-    private static List<ProjectRole> DisplayRoles(List<ProjectRole> roles, bool isLeader) =>
-        isLeader ? [ProjectRole.Leader, ..roles] : roles.ToList();
+    private static List<string> DisplayRoles(IEnumerable<ProjectRole> roles, bool isLeader)
+    {
+        var result = roles.Order().Select(role => role.ToString()).ToList();
+        if (isLeader)
+            result.Insert(0, "Leader");
+        return result;
+    }
 
     [GeneratedRegex(@"(?<![\p{L}\p{N}_.-])@([\p{L}\p{N}_]+(?:[.-][\p{L}\p{N}_]+)*)")]
     private static partial Regex Nicknames();
