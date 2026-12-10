@@ -165,11 +165,11 @@ public sealed class TrackerController(
 
     [HttpPost("tickets/{id:guid}/take")]
     public async Task<CommandResult> Take(Guid id, StartTicketRequest request, CancellationToken ct) =>
-        await tickets.Start(await Actor(ct), id, request, true, Key, ct);
+        await tickets.Take(await Actor(ct), id, request, Key, ct);
 
     [HttpPost("tickets/{id:guid}/start")]
     public async Task<CommandResult> Start(Guid id, StartTicketRequest request, CancellationToken ct) =>
-        await tickets.Start(await Actor(ct), id, request, false, Key, ct);
+        await tickets.Start(await Actor(ct), id, request, Key, ct);
 
     [HttpPatch("tickets/{id:guid}/priority")]
     public async Task<CommandResult> Priority(Guid id, PriorityRequest request, CancellationToken ct) =>

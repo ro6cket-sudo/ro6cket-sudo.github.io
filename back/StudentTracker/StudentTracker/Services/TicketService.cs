@@ -86,7 +86,25 @@ public sealed class TicketService(
             return "Исполнитель назначен. Тикет остаётся в статусе «Новый».";
         }, ct);
 
+    public Task<CommandResult> Take(
+        UserAccount actor,
+        Guid id,
+        StartTicketRequest request,
+        string? key,
+        CancellationToken ct
+    ) =>
+        StartWork(actor, id, request, take: true, key, ct);
+
     public Task<CommandResult> Start(
+        UserAccount actor,
+        Guid id,
+        StartTicketRequest request,
+        string? key,
+        CancellationToken ct
+    ) =>
+        StartWork(actor, id, request, take: false, key, ct);
+
+    private Task<CommandResult> StartWork(
         UserAccount actor,
         Guid id,
         StartTicketRequest request,
