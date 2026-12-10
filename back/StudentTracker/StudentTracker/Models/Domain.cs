@@ -329,7 +329,7 @@ public sealed class AuditEvent
     public Guid? TicketId { get; set; }
     public Guid? ActorId { get; set; }
     public string ActorName { get; set; } = "";
-    public string ActorKind { get; set; } = "User";
+    public ActorKind ActorKind { get; set; } = ActorKind.User;
     public Guid? RelatedAttemptId { get; set; }
     public DateTime OccurredAt { get; set; }
     public string Action { get; set; } = "";

@@ -155,7 +155,10 @@ namespace StudentTracker.Data.Migrations
 
                     b.HasIndex("TicketId");
 
-                    b.ToTable("History");
+                    b.ToTable("History", t =>
+                        {
+                            t.HasCheckConstraint("CK_History_ActorKind", "(\"ActorKind\" = 'User' AND \"ActorId\" IS NOT NULL) OR (\"ActorKind\" = 'System' AND \"ActorId\" IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("StudentTracker.Models.CommandReceipt", b =>

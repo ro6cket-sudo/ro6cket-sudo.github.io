@@ -151,6 +151,9 @@ public sealed class TrackerDb(DbContextOptions<TrackerDb> options) : DbContext(o
             .WithMany()
             .HasForeignKey(x => x.RelatedAttemptId)
             .OnDelete(DeleteBehavior.NoAction);
+        history.Property(x => x.ActorKind).HasConversion<string>();
+        history.ToTable(t => t.HasCheckConstraint("CK_History_ActorKind",
+            "(\"ActorKind\" = 'User' AND \"ActorId\" IS NOT NULL) OR (\"ActorKind\" = 'System' AND \"ActorId\" IS NULL)"));
         history.Property(x => x.OldValue).HasColumnType("jsonb");
         history.Property(x => x.NewValue).HasColumnType("jsonb");
 

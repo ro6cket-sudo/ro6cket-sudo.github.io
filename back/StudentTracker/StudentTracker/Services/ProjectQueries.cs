@@ -223,7 +223,7 @@ public sealed partial class ProjectQueries(
             submissions.SingleOrDefault(s => s.State == SubmissionState.Accepted)?.Id, submissions, files);
 
     public static TicketHistoryItemDto HistoryEntry(AuditEvent e) => new(e.Id, e.Action, e.ActorName, e.OccurredAt,
-        e.Reason, e.ActorId, e.ActorKind, e.RelatedAttemptId, e.OldValue, e.NewValue);
+        e.Reason, e.ActorId, e.ActorKind.ToString(), e.RelatedAttemptId, e.OldValue, e.NewValue);
 
     public static TicketCommentDto CommentDetails(Comment c, IReadOnlyList<FileInfoDto> files) =>
         new(c.Id, c.AuthorId, c.Author.FullName, c.Text, files.Select(f => f.FileName).ToList(), c.CreatedAt,

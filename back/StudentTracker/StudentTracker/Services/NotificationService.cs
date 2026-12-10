@@ -80,7 +80,7 @@ public sealed class NotificationService(TrackerDb db, TimeProvider time)
         db.History.Add(new AuditEvent
         {
             ProjectId = invitation.ProjectId,
-            ActorKind = "System",
+            ActorKind = ActorKind.System,
             ActorName = "Система",
             Action = "Истекло приглашение",
             OccurredAt = now,

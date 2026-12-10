@@ -30,3 +30,9 @@ public enum ResolutionType
     Duplicate,
     CannotReproduce
 }
+
+public enum ActorKind
+{
+    User,
+    System
+}
