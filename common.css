@@ -75,6 +75,8 @@ a:focus-visible, button:focus-visible {
 }
 
 .sidebar {
+    box-sizing: border-box;
+    box-shadow: inset 0 0 0 1px #383838;
     display: flex;
     flex-direction: column;
     padding: 22px 15px 13px;
