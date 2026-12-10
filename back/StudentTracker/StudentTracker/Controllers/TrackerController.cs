@@ -107,19 +107,19 @@ public sealed class TrackerController(
     public async Task<CommandResult> Roles(
         Guid id,
         Guid user,
-        CompositionRequest request,
+        ChangeRolesRequest request,
         CancellationToken ct
     ) =>
-        await projects.ChangeComposition(await Actor(ct), id, user, request with { Exclude = false }, Key, ct);
+        await projects.ChangeRoles(await Actor(ct), id, user, request, Key, ct);
 
     [HttpDelete("projects/{id:guid}/members/{user:guid}")]
     public async Task<CommandResult> Exclude(
         Guid id,
         Guid user,
-        CompositionRequest request,
+        ExcludeMemberRequest request,
         CancellationToken ct
     ) =>
-        await projects.ChangeComposition(await Actor(ct), id, user, request with { Exclude = true }, Key, ct);
+        await projects.Exclude(await Actor(ct), id, user, request, Key, ct);
 
     [HttpPost("projects/{id:guid}/leadership")]
     public async Task<CommandResult> Transfer(Guid id, TransferRequest request, CancellationToken ct) =>

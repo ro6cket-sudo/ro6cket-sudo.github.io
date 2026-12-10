@@ -45,6 +45,11 @@ public record TicketPageDto(
 
 public record CompositionRequest(List<ProjectRole>? Roles, bool Exclude, string? Confirmation);
 
+public record ChangeRolesRequest(List<ProjectRole>? Roles, string? Confirmation);
+
+// Roles is retained only for compatibility with existing clients and command fingerprints.
+public record ExcludeMemberRequest(string? Confirmation, List<ProjectRole>? Roles = null);
+
 public record CompositionImpact(
     Guid UserId,
     bool Exclude,

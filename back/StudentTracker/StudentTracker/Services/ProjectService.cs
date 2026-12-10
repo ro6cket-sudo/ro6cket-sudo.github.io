@@ -177,7 +177,29 @@ public sealed class ProjectService(
             return expired.Count;
         }, ct);
 
-    public Task<CommandResult> ChangeComposition(
+    public Task<CommandResult> ChangeRoles(
+        UserAccount actor,
+        Guid projectId,
+        Guid userId,
+        ChangeRolesRequest request,
+        string? key,
+        CancellationToken ct
+    ) =>
+        ChangeComposition(actor, projectId, userId,
+            new CompositionRequest(request.Roles, false, request.Confirmation), key, ct);
+
+    public Task<CommandResult> Exclude(
+        UserAccount actor,
+        Guid projectId,
+        Guid userId,
+        ExcludeMemberRequest request,
+        string? key,
+        CancellationToken ct
+    ) =>
+        ChangeComposition(actor, projectId, userId,
+            new CompositionRequest(request.Roles, true, request.Confirmation), key, ct);
+
+    private Task<CommandResult> ChangeComposition(
         UserAccount actor,
         Guid projectId,
         Guid userId,
