@@ -46,6 +46,27 @@ internal static partial class TrackerRules
         throw Invalid($"Неверная ссылка «{label}».");
     }
 
+    public static string ChangeUrl(string? value, string remote)
+    {
+        var url = Url(value, "Ссылка на MR или коммит");
+        var change = new Uri(url);
+        var repository = new Uri(SshRemote().IsMatch(remote)
+            ? "https://" + remote[4..].Replace(':', '/')
+            : remote);
+        var path = repository.AbsolutePath.TrimEnd('/');
+        if (path.EndsWith(".git", StringComparison.OrdinalIgnoreCase))
+            path = path[..^4];
+
+        if (change.Authority != repository.Authority ||
+            !change.AbsolutePath.StartsWith(path + "/", StringComparison.OrdinalIgnoreCase) ||
+            !ChangePath().IsMatch(change.AbsolutePath[(path.Length + 1)..]))
+            throw Invalid("Укажите ссылку на MR, pull request или коммит в репозитории проекта.");
+        return url;
+    }
+
+    [GeneratedRegex(@"^(?:-/)?(?:commits?/[0-9a-fA-F]{7,64}|(?:merge_requests|pull|pulls|pull-requests|pullrequest)/[1-9][0-9]*)/?$")]
+    private static partial Regex ChangePath();
+
     public static string Email(string? value)
     {
         var email = Text(value, "Email", 320);

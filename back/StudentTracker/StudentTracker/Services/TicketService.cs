@@ -206,7 +206,7 @@ public sealed class TicketService(
             if (!Enum.IsDefined(request.Resolution))
                 throw TrackerRules.Invalid("Неизвестный вид результата.");
 
-            var (reason, release, link, candidate) = await ResultData(ticket, request, ct);
+            var (reason, release, link, candidate) = await ResultData(ticket, project.GitRemoteUrl, request, ct);
             var old = Snapshot(ticket);
             var attempt = ticket.Submit(actor.Id, request.Resolution, reason, release, link, candidate, now);
             db.Submissions.Add(attempt);
@@ -324,12 +324,12 @@ public sealed class TicketService(
         return (ticket, await policy.Load(ticket.ProjectId, ct));
     }
 
-    private async Task<(string? Reason, string? Release, string? Link, Guid? Candidate)> ResultData(Ticket ticket,
+    private async Task<(string? Reason, string? Release, string? Link, Guid? Candidate)> ResultData(Ticket ticket, string remote,
         SubmitReviewRequest request, CancellationToken ct)
     {
         if (request.Resolution == ResolutionType.Fixed)
             return (null, TrackerRules.Text(request.ReleaseVersion, "Релиз исправления", 100),
-                TrackerRules.Url(request.MergeRequestUrl, "Ссылка на MR или коммит"), null);
+                TrackerRules.ChangeUrl(request.MergeRequestUrl, remote), null);
 
         var reason = TrackerRules.Text(request.Justification, "Обоснование результата", 4000);
         if (request.Resolution != ResolutionType.Duplicate)
