@@ -720,6 +720,17 @@ body:has(.main) .modal-dialog {
     max-width: 870px;
 }
 
+.registry-filter {
+    display: grid;
+    gap: 4px;
+    max-width: 100%;
+}
+
+.registry-filter select {
+    min-width: 0;
+    max-width: 100%;
+}
+
 .toolbar {
     display: flex;
     align-items: center;

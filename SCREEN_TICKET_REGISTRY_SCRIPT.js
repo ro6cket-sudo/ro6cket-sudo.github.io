@@ -78,7 +78,7 @@ function ticketsRoute() {
 
 function renderAssigneeOptions(members) {
     const assignee = filters.assignee;
-    assignee.replaceChildren(new Option("Исполнитель: Все", ""), new Option("Не назначен", "unassigned"));
+    assignee.replaceChildren(new Option("Все", ""), new Option("Не назначен", "unassigned"));
     for (const member of members.filter(item => item.roles.includes("Developer"))) {
         assignee.append(new Option(member.fullName + " (@" + member.username + ")", member.userId));
     }
