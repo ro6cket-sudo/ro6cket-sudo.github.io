@@ -320,11 +320,12 @@ function bindTicketForm(form, path, method, buildPayload, message) {
         payload.version = Number(form.dataset.version);
         const route = typeof path === "function" ? path() : path;
         const result = await send(ticketRoute() + route, method, payload);
-        form.closest("dialog").close();
         await refreshAfterChange(result, message);
+        form.closest("dialog").close();
     }, async () => {
         await loadTicket();
         form.dataset.version = ticket.version;
+        if (form === deadlineForm) get("current-deadline").value = formatDate(ticket.deadline);
     });
 }
 
