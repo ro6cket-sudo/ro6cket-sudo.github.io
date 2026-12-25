@@ -709,6 +709,12 @@ body:has(.main) .modal-dialog {
     overflow-wrap: anywhere;
 }
 
+#ticket-file-list {
+    margin: 0;
+    padding-left: 18px;
+    overflow-wrap: anywhere;
+}
+
 .toolbar, .table-panel, .project-danger {
     box-sizing: border-box;
     max-width: 870px;

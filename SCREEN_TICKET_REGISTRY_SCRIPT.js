@@ -35,7 +35,38 @@ let refreshNumber = 0;
 let searchTimer;
 
 bindDialog(createDialog, createButton, [get("close-create-ticket"), get("cancel-create-ticket")]);
-createForm.elements.namedItem("attachments").accept = ATTACHMENT_ACCEPT;
+const attachmentInput = createForm.elements.namedItem("attachments");
+const attachmentList = get("ticket-file-list");
+const pendingFiles = [];
+attachmentInput.accept = ATTACHMENT_ACCEPT;
+
+function renderPendingFiles() {
+    attachmentList.hidden = !pendingFiles.length;
+    attachmentList.replaceChildren(...pendingFiles.map((file, index) => {
+        const item = document.createElement("li");
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "button dark";
+        remove.textContent = "Убрать";
+        remove.setAttribute("aria-label", "Убрать " + file.name);
+        remove.addEventListener("click", () => {
+            pendingFiles.splice(index, 1);
+            renderPendingFiles();
+        });
+        item.append(file.name + " ", remove);
+        return item;
+    }));
+}
+
+attachmentInput.addEventListener("change", () => {
+    pendingFiles.push(...attachmentInput.files);
+    attachmentInput.value = "";
+    renderPendingFiles();
+});
+createForm.addEventListener("reset", () => {
+    pendingFiles.length = 0;
+    renderPendingFiles();
+});
 createButton.addEventListener("click", () => {
     const version = createForm.elements.namedItem("discoveryVersion");
     if (!version.value) version.value = project.softwareVersion;
@@ -198,7 +229,7 @@ bindCommandForm(createForm, async (data, send) => {
         priority: data.get("priority"),
         discoveryVersion: data.get("discoveryVersion").trim() || null,
         deadline: data.get("deadline") || null,
-        files: await encodeFiles(data.getAll("attachments"))
+        files: await encodeFiles(pendingFiles)
     });
     createForm.reset();
     createDialog.close();
